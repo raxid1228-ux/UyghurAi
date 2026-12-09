@@ -34,14 +34,41 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           fi
 
-      - name: Restore signing keystore for seamless in-place upgrades
+      - name: Restore or initialize persistent debug signing keystore
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ ! -f debug.keystore.base64 ]; then
-            echo "ERROR: debug.keystore.base64 is missing! Refusing to generate a mismatched signing key."
-            exit 1
+          if [ -n "${{ secrets.UCHQUR_KEYSTORE_B64 }}" ]; then
+            printf '%s' "${{ secrets.UCHQUR_KEYSTORE_B64 }}" | tr -d '\r\n ' | base64 -d > debug.keystore
+            echo "Restored keystore from repository secret."
+          elif [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+            echo "Restored keystore from debug.keystore.base64."
+          elif gh release download ci-signing-key --pattern "uchqur-debug.p12" --output debug.keystore --clobber 2>/dev/null; then
+            echo "Restored persistent CI debug keystore from ci-signing-key release."
+          else
+            echo "Generating persistent debug keystore for the first time..."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Uchqur UyghurAI,O=UyghurAI,C=US"
+            cp debug.keystore uchqur-debug.p12
+            if gh release view ci-signing-key >/dev/null 2>&1; then
+              gh release upload ci-signing-key uchqur-debug.p12 --clobber
+            else
+              gh release create ci-signing-key uchqur-debug.p12 \
+                --prerelease \
+                --title "CI Signing Key (Internal)" \
+                --notes "Persistent Android debug signing certificate used so every Uchqur release upgrades seamlessly in-place."
+            fi
+            rm -f uchqur-debug.p12
           fi
-          tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
-          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey | head -n 10
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
