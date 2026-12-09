@@ -1,15 +1,35 @@
 package com.example.version
 
 import com.example.BuildConfig
+import com.example.network.LocalNetworkUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import kotlin.coroutines.coroutineContext
 
 enum class UpdateSource {
     LAN_PEER,
     REMOTE_MANIFEST
+}
+
+data class UpdateDownloadState(
+    val isDownloading: Boolean = false,
+    val progressPercent: Int = 0,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val speedBytesPerSec: Long = 0L,
+    val downloadedApkPath: String? = null,
+    val needsInstallPermission: Boolean = false,
+    val errorMessage: String? = null
+) {
+    val isCompleted: Boolean
+        get() = !isDownloading && !downloadedApkPath.isNullOrBlank() && progressPercent >= 100
 }
 
 data class UpdatePromptInfo(
@@ -34,13 +54,13 @@ data class UpdatePromptInfo(
 }
 
 /**
- * Clean, zero-telemetry Version Control & Update Detection Manager.
+ * Clean, zero-telemetry Version Control & In-App Update Manager.
  *
  * Supports two update propagation paths:
  * 1) 100% Offline P2P LAN propagation: detects newer Uchqur versions on nearby Wi-Fi/Hotspot peers.
- * 2) User-controlled Release Manifest (`version.json`): fetches only a static HTTPS JSON manifest
- *    with zero tracking headers and strict Chinese-domain blocking, and resolves direct `.apk`
- *    release asset links so the Android system downloader starts immediately via ACTION_VIEW.
+ * 2) User-controlled Release Manifest (`version.json`): fetches a static HTTPS JSON manifest with
+ *    zero tracking headers and strict Chinese-domain blocking, streams the verified `.apk` inside
+ *    the app with 0%–100% live progress, and hands it off to Android's System Package Installer.
  */
 object VersionControlManager {
 
@@ -80,6 +100,20 @@ object VersionControlManager {
         val host = parsed.host.lowercase()
         if (host.isBlank() || !host.contains('.')) return false
         return blockedTlds.none { host.endsWith(it) }
+    }
+
+    fun isAllowedDownloadUrl(rawUrl: String): Boolean {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return false
+        val parsed = runCatching { URL(trimmed) }.getOrNull() ?: return false
+        val host = parsed.host.lowercase()
+        if (host.isBlank()) return false
+        if (blockedTlds.any { host.endsWith(it) }) return false
+        return when (parsed.protocol.lowercase()) {
+            "https" -> host.contains('.')
+            "http" -> LocalNetworkUtils.isPrivateLanHost(host)
+            else -> false
+        }
     }
 
     fun parseManifest(
@@ -252,4 +286,153 @@ object VersionControlManager {
                 }
             }
         }
+
+    /**
+     * Streams the update APK directly inside the app with real-time 0%–100% progress,
+     * safe redirect handling (e.g. GitHub Releases -> objects.githubusercontent.com),
+     * APK ZIP header verification, and optional SHA-256 verification.
+     */
+    suspend fun downloadUpdateApk(
+        prompt: UpdatePromptInfo,
+        updatesDir: File,
+        onProgress: (percent: Int, downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            updatesDir.mkdirs()
+            val targetUrl = if (prompt.isDirectApkLink) {
+                prompt.effectiveDownloadUrl
+            } else {
+                val repoPair = extractGitHubRepo(prompt.downloadUrl)
+                    ?: extractGitHubRepo(OFFICIAL_MANIFEST_URL)
+                val resolved = repoPair?.let { (owner, repo) ->
+                    resolveGitHubLatestApkAsset(owner, repo)?.first
+                }
+                resolved ?: prompt.effectiveDownloadUrl
+            }
+
+            require(isAllowedDownloadUrl(targetUrl)) {
+                "چۈشۈرۈش ئادرېسى ئىناۋەتسىز ياكى بىخەتەر ئەمەس."
+            }
+
+            val conn = openFollowingSafeRedirects(targetUrl)
+            val partFile = File(updatesDir, "uchqur-v${prompt.latestVersionName}.apk.part")
+            val finalFile = File(updatesDir, "uchqur-v${prompt.latestVersionName}.apk")
+            if (partFile.exists()) partFile.delete()
+
+            try {
+                check(conn.responseCode in 200..299) {
+                    "يېڭىلاش ھۆججىتىنى چۈشۈرگىلى بولمىدى (${conn.responseCode})."
+                }
+
+                val reportedLength = conn.contentLengthLong.takeIf { it > 0L }
+                    ?: prompt.packageSizeBytes.takeIf { it > 0L }
+                    ?: -1L
+
+                val digest = MessageDigest.getInstance("SHA-256")
+                val buffer = ByteArray(32 * 1024)
+                var downloaded = 0L
+                val startTimeMs = System.currentTimeMillis()
+                var lastEmitMs = 0L
+                var headerChecked = false
+
+                onProgress(1, 0L, reportedLength.coerceAtLeast(0L), 0L)
+
+                conn.inputStream.use { input ->
+                    FileOutputStream(partFile).use { output ->
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+
+                            if (!headerChecked) {
+                                headerChecked = true
+                                val isZipApk = read >= 4 &&
+                                    buffer[0] == 0x50.toByte() &&
+                                    buffer[1] == 0x4B.toByte() &&
+                                    buffer[2] == 0x03.toByte() &&
+                                    buffer[3] == 0x04.toByte()
+                                check(isZipApk) {
+                                    "چۈشۈرۈلگەن ھۆججەت ئىناۋەتلىك APK ئەمەس. Releases بۆلىكىدە APK بارلىقىنى تەكشۈرۈڭ."
+                                }
+                            }
+
+                            output.write(buffer, 0, read)
+                            digest.update(buffer, 0, read)
+                            downloaded += read
+
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= 100L) {
+                                lastEmitMs = now
+                                val elapsedSec = ((now - startTimeMs).coerceAtLeast(1L)) / 1000.0
+                                val speed = (downloaded / elapsedSec).toLong()
+                                val pct = if (reportedLength > 0L) {
+                                    ((downloaded * 100L) / reportedLength).toInt().coerceIn(1, 99)
+                                } else {
+                                    // Smooth progress indicator if server omitted Content-Length
+                                    (10 + (downloaded / (256 * 1024)).toInt()).coerceIn(1, 95)
+                                }
+                                onProgress(pct, downloaded, reportedLength.coerceAtLeast(downloaded), speed)
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                check(downloaded > 0L && headerChecked) {
+                    "يېڭىلاش ھۆججىتى قۇرۇق چىقتى."
+                }
+
+                val computedSha = digest.digest().joinToString("") { "%02x".format(it) }
+                if (prompt.sha256.isNotBlank()) {
+                    check(computedSha.equals(prompt.sha256.trim(), ignoreCase = true)) {
+                        "APK بىخەتەرلىك تەكشۈرۈشى (SHA-256) ماس كەلمىدى."
+                    }
+                }
+
+                if (finalFile.exists()) finalFile.delete()
+                if (!partFile.renameTo(finalFile)) {
+                    partFile.copyTo(finalFile, overwrite = true)
+                    partFile.delete()
+                }
+
+                val totalElapsedSec = ((System.currentTimeMillis() - startTimeMs).coerceAtLeast(1L)) / 1000.0
+                val finalSpeed = (downloaded / totalElapsedSec).toLong()
+                onProgress(100, downloaded, downloaded, finalSpeed)
+                finalFile
+            } catch (e: Throwable) {
+                if (partFile.exists()) partFile.delete()
+                throw e
+            } finally {
+                conn.disconnect()
+            }
+        }
+    }
+
+    private fun openFollowingSafeRedirects(initialUrl: String): HttpURLConnection {
+        var currentUrl = initialUrl
+        repeat(6) {
+            require(isAllowedDownloadUrl(currentUrl)) {
+                "ئىشەنچسىز يۆتكىلىش ئادرېسى چەكلەندى."
+            }
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                useCaches = false
+                setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+                setRequestProperty("User-Agent", "Uchqur-InAppUpdater")
+            }
+            val code = conn.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                check(!location.isNullOrBlank()) { "يۆتكىلىش ئادرېسى تېپىلمىدى." }
+                currentUrl = URL(URL(currentUrl), location).toString()
+            } else {
+                return conn
+            }
+        }
+        error("يۆتكىلىش قېتىم سانى بەك كۆپ بولۇپ كەتتى.")
+    }
 }

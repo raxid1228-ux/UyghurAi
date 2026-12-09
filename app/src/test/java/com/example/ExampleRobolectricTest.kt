@@ -135,4 +135,50 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         assertTrue(finished)
     }
+
+    @Test
+    fun `TC-L05 in-app update dialog displays 1-100 percent progress without leaving app`() {
+        val samplePrompt = com.example.version.UpdatePromptInfo(
+            source = com.example.version.UpdateSource.REMOTE_MANIFEST,
+            currentVersionName = "1.2.0",
+            currentVersionCode = 3,
+            latestVersionName = "1.2.1",
+            latestVersionCode = 4,
+            forceUpdate = false,
+            releaseNotes = "ئەپ ئىچىدە 1%–100% چۈشۈرۈش قوشۇلدى",
+            downloadUrl = "https://github.com/raxid1228-ux/UyghurAi/releases/latest/download/uchqur-latest.apk",
+            sha256 = "",
+            sourceLabel = "رەسمىي نەشىر مەنبەسى"
+        )
+
+        composeTestRule.setContent {
+            var state by remember {
+                mutableStateOf(
+                    com.example.version.UpdateDownloadState(
+                        isDownloading = true,
+                        progressPercent = 64,
+                        downloadedBytes = 8_500_000L,
+                        totalBytes = 13_200_000L,
+                        speedBytesPerSec = 2_400_000L
+                    )
+                )
+            }
+            UchqurTheme(darkTheme = false) {
+                UpdatePromptDialog(
+                    prompt = samplePrompt,
+                    downloadState = state,
+                    onStartDownload = {},
+                    onCancelDownload = { state = com.example.version.UpdateDownloadState() },
+                    onInstallDownloaded = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("in_app_update_dialog").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("in_app_update_progress_panel").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("in_app_update_percent_text").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("cancel_app_update_button").performScrollTo().assertIsDisplayed()
+    }
 }

@@ -1,8 +1,6 @@
 package com.example
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -24,36 +22,46 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -81,13 +89,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.device.ChecksumUtil
 import com.example.device.ShakeDetector
 import com.example.ui.components.UchqurAtmosphericBackground
+import com.example.ui.components.UyghurAtlasRibbon
 import com.example.ui.components.UyghurStarEmblem
 import com.example.ui.screens.GroupChatScreen
 import com.example.ui.screens.PhoneCloneScreen
@@ -100,6 +112,7 @@ import com.example.ui.theme.EmeraldOffline
 import com.example.ui.theme.TechMonoFont
 import com.example.ui.theme.UchqurTheme
 import com.example.ui.viewmodel.UchqurViewModel
+import com.example.version.UpdateDownloadState
 import com.example.version.UpdatePromptInfo
 
 enum class UchqurDestination(
@@ -283,17 +296,10 @@ fun UchqurApp(viewModel: UchqurViewModel) {
             uiState.updatePrompt?.let { prompt ->
                 UpdatePromptDialog(
                     prompt = prompt,
-                    onUpdateClick = {
-                        val targetUrl = prompt.effectiveDownloadUrl
-                        if (targetUrl.isNotBlank()) {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl))
-                                )
-                            }
-                        }
-                        if (!prompt.forceUpdate) viewModel.dismissUpdatePrompt()
-                    },
+                    downloadState = uiState.updateDownload,
+                    onStartDownload = { viewModel.startInAppUpdateDownload() },
+                    onCancelDownload = { viewModel.cancelInAppUpdateDownload() },
+                    onInstallDownloaded = { viewModel.installDownloadedUpdate() },
                     onDismiss = { viewModel.dismissUpdatePrompt() }
                 )
             }
@@ -396,26 +402,72 @@ private fun ModernFloatingBottomDock(
 }
 
 @Composable
-private fun UpdatePromptDialog(
+fun UpdatePromptDialog(
     prompt: UpdatePromptInfo,
-    onUpdateClick: () -> Unit,
+    downloadState: UpdateDownloadState,
+    onStartDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstallDownloaded: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!prompt.forceUpdate) onDismiss() },
-        shape = RoundedCornerShape(28.dp),
-        icon = { UyghurStarEmblem(size = 56.dp) },
-        title = {
-            Text(
-                text = if (prompt.forceUpdate) {
-                    "مۇھىم نەشىر يېڭىلاش تەلىپى (v${prompt.latestVersionName})"
-                } else {
-                    "يېڭى نەشرى تېپىلدى (v${prompt.latestVersionName})"
+    val canDismiss = !prompt.forceUpdate && !downloadState.isDownloading
+    val animatedProgress by animateFloatAsState(
+        targetValue = (downloadState.progressPercent.coerceIn(0, 100)) / 100f,
+        animationSpec = tween(durationMillis = 180),
+        label = "in_app_update_progress"
+    )
+
+    Dialog(
+        onDismissRequest = { if (canDismiss) onDismiss() },
+        properties = DialogProperties(
+            dismissOnBackPress = canDismiss,
+            dismissOnClickOutside = canDismiss,
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Surface(
+            shape = RoundedCornerShape(30.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+            shadowElevation = 14.dp,
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            modifier = Modifier
+                .fillMaxWidth(0.90f)
+                .testTag("in_app_update_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                UyghurStarEmblem(size = 62.dp)
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = if (prompt.forceUpdate) {
+                            "مۇھىم نەشىر يېڭىلاش (v${prompt.latestVersionName})"
+                        } else {
+                            "يېڭى نەشرى تېپىلدى (v${prompt.latestVersionName})"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "مەنبە: ${prompt.sourceLabel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+                UyghurAtlasRibbon(height = 5.dp)
+
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
@@ -425,74 +477,257 @@ private fun UpdatePromptDialog(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
-                Text(
-                    text = "مەنبە: ${prompt.sourceLabel}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = prompt.releaseNotes,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (prompt.isDirectApkLink) {
-                    val sizeLabel = if (prompt.packageSizeBytes > 0L) {
-                        " • ${ChecksumUtil.formatBytes(prompt.packageSizeBytes)}"
-                    } else {
-                        ""
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = EmeraldOffline.copy(alpha = 0.14f)
-                    ) {
-                        Text(
-                            text = "بىۋاسىتە APK چۈشۈرۈش تەييار$sizeLabel (سىستېما چۈشۈرگۈچىدە 0%–100% تولۇپ قاچىلىنىدۇ)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldOffline,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-                if (prompt.sha256.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = "SHA-256: ${prompt.sha256.take(24)}…",
-                            fontFamily = TechMonoFont,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onUpdateClick,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.testTag("confirm_app_update_button")
-            ) {
-                Text(if (prompt.isDirectApkLink) "بىۋاسىتە چۈشۈرۈش" else "يېڭىلاش")
-            }
-        },
-        dismissButton = if (!prompt.forceUpdate) {
-            {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("dismiss_app_update_button")
+
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("كېيىنرەك")
+                    Text(
+                        text = prompt.releaseNotes,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+
+                // Live 1%–100% In-App Download Progress Section
+                if (downloadState.isDownloading || downloadState.isCompleted) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (downloadState.isCompleted) {
+                            EmeraldOffline.copy(alpha = 0.12f)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (downloadState.isCompleted) {
+                                EmeraldOffline.copy(alpha = 0.45f)
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("in_app_update_progress_panel")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (downloadState.isCompleted) {
+                                            Icons.Filled.CheckCircle
+                                        } else {
+                                            Icons.Filled.Download
+                                        },
+                                        contentDescription = null,
+                                        tint = if (downloadState.isCompleted) {
+                                            EmeraldOffline
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = if (downloadState.isCompleted) {
+                                            "چۈشۈرۈش تاماملاندى!"
+                                        } else {
+                                            "ئەپ ئىچىدە چۈشۈرۈلۈۋاتىدۇ…"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (downloadState.isCompleted) {
+                                            EmeraldOffline
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        }
+                                    )
+                                }
+                                Text(
+                                    text = "${downloadState.progressPercent}%",
+                                    fontFamily = TechMonoFont,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (downloadState.isCompleted) {
+                                        EmeraldOffline
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    modifier = Modifier.testTag("in_app_update_percent_text")
+                                )
+                            }
+
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                color = if (downloadState.isCompleted) {
+                                    EmeraldOffline
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                                trackColor = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(99.dp))
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val sizeText = if (downloadState.totalBytes > 0L) {
+                                    "${ChecksumUtil.formatBytes(downloadState.downloadedBytes)} / ${ChecksumUtil.formatBytes(downloadState.totalBytes)}"
+                                } else if (downloadState.downloadedBytes > 0L) {
+                                    ChecksumUtil.formatBytes(downloadState.downloadedBytes)
+                                } else {
+                                    "ئۇلىنىۋاتىدۇ…"
+                                }
+                                Text(
+                                    text = sizeText,
+                                    fontFamily = TechMonoFont,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (downloadState.speedBytesPerSec > 0L && downloadState.isDownloading) {
+                                    Text(
+                                        text = ChecksumUtil.formatSpeed(downloadState.speedBytesPerSec.toDouble()),
+                                        fontFamily = TechMonoFont,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+
+                            if (downloadState.needsInstallPermission) {
+                                Text(
+                                    text = "تەڭشەكتىن «بۇ مەنبەدىن ئەپ قاچىلاش» رۇخسىتىنى ياقىپ قايتىپ كېلىپ، تۆۋەندىكى «ھازىر قاچىلاش» نى بېسىڭ.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!downloadState.errorMessage.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = AtlasCrimson.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, AtlasCrimson.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = downloadState.errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AtlasCrimson,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
+                // Action buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    when {
+                        downloadState.isDownloading -> {
+                            OutlinedButton(
+                                onClick = onCancelDownload,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("cancel_app_update_button")
+                            ) {
+                                Text("چۈشۈرۈشنى توختىتىش", color = AtlasCrimson)
+                            }
+                        }
+                        downloadState.isCompleted -> {
+                            if (!prompt.forceUpdate) {
+                                TextButton(
+                                    onClick = onDismiss,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("dismiss_app_update_button")
+                                ) {
+                                    Text("كېيىنرەك")
+                                }
+                            }
+                            Button(
+                                onClick = onInstallDownloaded,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmeraldOffline,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("install_downloaded_update_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.SystemUpdate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("ھازىر قاچىلاش", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        else -> {
+                            if (!prompt.forceUpdate) {
+                                TextButton(
+                                    onClick = onDismiss,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("dismiss_app_update_button")
+                                ) {
+                                    Text("كېيىنرەك")
+                                }
+                            }
+                            Button(
+                                onClick = onStartDownload,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("confirm_app_update_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (downloadState.errorMessage != null) "قايتا سىناش" else "يېڭىلاش",
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                 }
             }
-        } else {
-            null
         }
-    )
+    }
 }
 
 private fun triggerHapticPulse(context: Context) {

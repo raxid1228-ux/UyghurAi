@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Optional runtime permission only requested when exporting contacts in Phone Clone -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Required on Android 8+ to hand off downloaded updates & transferred APKs to System Package Installer -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Play-Policy-compliant package visibility to list launchable apps for APK sharing -->
     <queries>

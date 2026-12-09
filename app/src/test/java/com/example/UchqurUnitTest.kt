@@ -258,4 +258,28 @@ class UchqurUnitTest {
         )
         assertEquals(14680064L, asset?.second)
     }
+
+    @Test
+    fun `TC-U12 VersionControlManager validates in-app download URLs safely`() {
+        assertTrue(
+            com.example.version.VersionControlManager.isAllowedDownloadUrl(
+                "https://github.com/raxid1228-ux/UyghurAi/releases/latest/download/uchqur-latest.apk"
+            )
+        )
+        assertTrue(
+            com.example.version.VersionControlManager.isAllowedDownloadUrl(
+                "http://192.168.43.1:8787/download/uchqur.apk"
+            )
+        )
+        assertFalse(
+            com.example.version.VersionControlManager.isAllowedDownloadUrl(
+                "http://public.example.com/uchqur.apk"
+            )
+        )
+        assertFalse(
+            com.example.version.VersionControlManager.isAllowedDownloadUrl(
+                "https://cdn.example.cn/uchqur.apk"
+            )
+        )
+    }
 }

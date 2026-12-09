@@ -4,5 +4,6 @@
     <files-path name="exports" path="exports/" />
     <files-path name="logs" path="logs/" />
     <cache-path name="shared_apks" path="apks/" />
+    <cache-path name="app_updates" path="updates/" />
     <external-files-path name="uchkur_downloads" path="Download/Uchkur/" />
 </paths>

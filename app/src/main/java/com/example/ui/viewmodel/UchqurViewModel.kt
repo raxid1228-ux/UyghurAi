@@ -1,8 +1,12 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.ChatMessageEntity
@@ -25,8 +29,10 @@ import com.example.network.SharedFileItem
 import com.example.network.TransferClient
 import com.example.network.UchqurHttpServer
 import com.example.network.UdpDiscoveryService
+import com.example.version.UpdateDownloadState
 import com.example.version.UpdatePromptInfo
 import com.example.version.VersionControlManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -70,6 +76,7 @@ data class UchqurUiState(
     val cloneContactsReady: Boolean = false,
     val cloneContactsCount: Int = 0,
     val updatePrompt: UpdatePromptInfo? = null,
+    val updateDownload: UpdateDownloadState = UpdateDownloadState(),
     val checkingUpdate: Boolean = false,
     val showSplash: Boolean = true
 ) {
@@ -112,6 +119,7 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
 
     @Volatile
     private var cachedOwnApk: Pair<File, String>? = null
+    private var updateDownloadJob: Job? = null
 
     private val httpServer = UchqurHttpServer(
         receiveDir = File(appContext.filesDir, "received"),
@@ -705,11 +713,156 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun startInAppUpdateDownload() {
+        val prompt = _uiState.value.updatePrompt ?: return
+        if (_uiState.value.updateDownload.isDownloading) return
+
+        updateDownloadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                updateDownload = UpdateDownloadState(
+                    isDownloading = true,
+                    progressPercent = 1,
+                    totalBytes = prompt.packageSizeBytes
+                )
+            )
+        }
+
+        updateDownloadJob = viewModelScope.launch {
+            val updatesDir = File(appContext.cacheDir, "updates")
+            val result = VersionControlManager.downloadUpdateApk(
+                prompt = prompt,
+                updatesDir = updatesDir
+            ) { pct, downloaded, total, speed ->
+                _uiState.update { state ->
+                    state.copy(
+                        updateDownload = state.updateDownload.copy(
+                            isDownloading = true,
+                            progressPercent = pct,
+                            downloadedBytes = downloaded,
+                            totalBytes = total,
+                            speedBytesPerSec = speed,
+                            errorMessage = null
+                        )
+                    )
+                }
+            }
+
+            result.onSuccess { apkFile ->
+                _uiState.update { state ->
+                    state.copy(
+                        updateDownload = state.updateDownload.copy(
+                            isDownloading = false,
+                            progressPercent = 100,
+                            downloadedBytes = apkFile.length(),
+                            totalBytes = apkFile.length(),
+                            downloadedApkPath = apkFile.absolutePath,
+                            errorMessage = null
+                        )
+                    )
+                }
+                logger.info("VersionControl", "يېڭىلاش APK تولۇق چۈشتى (${apkFile.length()} بايت)")
+                installDownloadedUpdate()
+            }.onFailure { ex ->
+                if (ex is CancellationException) {
+                    _uiState.update { it.copy(updateDownload = UpdateDownloadState()) }
+                } else {
+                    logger.warn("VersionControl", "ئەپ ئىچىدە يېڭىلاش چۈشۈرۈش مەغلۇپ بولدى: ${ex.message}")
+                    _uiState.update { state ->
+                        state.copy(
+                            updateDownload = state.updateDownload.copy(
+                                isDownloading = false,
+                                errorMessage = ex.message ?: "چۈشۈرۈش مەغلۇپ بولدى، تورنى تەكشۈرۈپ قايتا سىناڭ."
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelInAppUpdateDownload() {
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+        _uiState.update { it.copy(updateDownload = UpdateDownloadState()) }
+    }
+
+    fun installDownloadedUpdate() {
+        val apkPath = _uiState.value.updateDownload.downloadedApkPath ?: return
+        val apkFile = File(apkPath)
+        if (!apkFile.exists()) {
+            _uiState.update {
+                it.copy(
+                    updateDownload = UpdateDownloadState(
+                        errorMessage = "چۈشۈرۈلگەن ھۆججەت تېپىلمىدى، قايتا چۈشۈرۈڭ."
+                    )
+                )
+            }
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !appContext.packageManager.canRequestPackageInstalls()
+        ) {
+            _uiState.update {
+                it.copy(
+                    updateDownload = it.updateDownload.copy(
+                        needsInstallPermission = true,
+                        errorMessage = null
+                    )
+                )
+            }
+            runCatching {
+                val settingsIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${appContext.packageName}")
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                appContext.startActivity(settingsIntent)
+            }.onFailure {
+                showError("تەڭشەكتىن «بۇ مەنبەدىن ئەپ قاچىلاش» رۇخسىتىنى ياقىڭ.")
+            }
+            return
+        }
+
+        runCatching {
+            val contentUri = FileProvider.getUriForFile(
+                appContext,
+                "${appContext.packageName}.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            _uiState.update {
+                it.copy(updateDownload = it.updateDownload.copy(needsInstallPermission = false))
+            }
+            appContext.startActivity(installIntent)
+        }.onFailure { ex ->
+            logger.warn("VersionControl", "قاچىلىغۇچنى ئېچىش مەغلۇپ بولدى: ${ex.message}")
+            _uiState.update {
+                it.copy(
+                    updateDownload = it.updateDownload.copy(
+                        errorMessage = "قاچىلاش كۆزنىكىنى ئاچقىلى بولمىدى: ${ex.message}"
+                    )
+                )
+            }
+        }
+    }
+
     fun dismissUpdatePrompt() {
         val current = _uiState.value.updatePrompt ?: return
-        if (current.forceUpdate) return
+        if (current.forceUpdate || _uiState.value.updateDownload.isDownloading) return
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
         dismissedVersionCode = current.latestVersionCode
-        _uiState.update { it.copy(updatePrompt = null) }
+        _uiState.update {
+            it.copy(
+                updatePrompt = null,
+                updateDownload = UpdateDownloadState()
+            )
+        }
     }
 
     fun exportDataToUri(uri: Uri, asMarkdown: Boolean, passphrase: String? = null) {
@@ -823,6 +976,7 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         super.onCleared()
         activeSearchJob?.cancel()
+        updateDownloadJob?.cancel()
         hotspotController.stopHotspot()
         discoveryService.stop()
         httpServer.stop()
