@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ug" dir="rtl" data-theme="dark" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ئۇچقۇر (Uchqur) — تورسىز، ھەقسىز ۋە يۇقىرى سۈرئەتلىك ھۆججەت ئالماشتۇرۇش قۇرالى</title>
+
+  <!-- Google Fonts: Uyghur-friendly Arabic script + Monospace for code/hashes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['attribute', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#040914',
+            cobalt: '#071226',
+            azure: '#0EA5E9',
+            skybright: '#38BDF8',
+            deepblue: '#0066FF',
+            goldenergy: '#F59E0B',
+            goldbright: '#FACC15',
+            atlasred: '#E11D48',
+          },
+          fontFamily: {
+            uyghur: ["'UKIJ Tuz Tom'", "'ALKATIP Tor'", "'Noto Naskh Arabic'", "'Readex Pro'", "serif"],
+            display: ["'UKIJ Tuz Tom'", "'Scheherazade New'", "'Amiri'", "'Noto Naskh Arabic'", "serif"],
+            mono: ["'JetBrains Mono'", "monospace"],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES (Obsidian Sky vs. Daylight Porcelain)
+       ========================================================================== */
+    :root {
+      --bg-primary: #040914;
+      --bg-secondary: #071226;
+      --bg-card: rgba(10, 22, 46, 0.62);
+      --bg-card-hover: rgba(14, 30, 62, 0.82);
+      --bg-glass: rgba(7, 18, 38, 0.72);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --border-subtle: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --shadow-card: 0 20px 50px -12px rgba(0, 0, 0, 0.55);
+      --lattice-opacity: 0.055;
+      --spotlight-color: rgba(14, 165, 233, 0.12);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #F4F8FC;
+      --bg-secondary: #E8F1FA;
+      --bg-card: rgba(255, 255, 255, 0.82);
+      --bg-card-hover: rgba(255, 255, 255, 0.98);
+      --bg-glass: rgba(248, 250, 252, 0.84);
+      --text-primary: #0B192C;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+      --border-subtle: rgba(14, 165, 233, 0.22);
+      --border-strong: rgba(0, 102, 255, 0.35);
+      --shadow-card: 0 18px 40px -14px rgba(14, 165, 233, 0.16);
+      --lattice-opacity: 0.07;
+      --spotlight-color: rgba(14, 165, 233, 0.08);
+    }
+
+    /* ==========================================================================
+       2. UYGHUR TYPOGRAPHY & RTL PERFECTION
+       ========================================================================== */
+    html, body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'UKIJ Tuz Tom', 'ALKATIP Tor', 'Noto Naskh Arabic', 'Readex Pro', serif;
+      line-height: 1.9;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    /* Strictly prevent broken Arabic/Uyghur letter joining */
+    h1, h2, h3, h4, h5, h6, p, span, a, button, li, input, label, div {
+      letter-spacing: 0 !important;
+    }
+
+    .font-calligraphy {
+      font-family: 'Scheherazade New', 'Amiri', 'UKIJ Tuz Tom', 'Noto Naskh Arabic', serif;
+    }
+
+    .font-code {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    /* ==========================================================================
+       3. CULTURAL ATLAS SILK & GEOMETRIC PATTERNS
+       ========================================================================== */
+    .uyghur-lattice-bg {
+      background-image: url("data:image/svg+xml,%3Csvg width='96' height='96' viewBox='0 0 96 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2338BDF8' stroke-width='0.8'%3E%3Cpolygon points='48,6 59,37 90,48 59,59 48,90 37,59 6,48 37,37'/%3E%3Crect x='24' y='24' width='48' height='48' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='8'/%3E%3C/g%3E%3C/svg%3E");
+      opacity: var(--lattice-opacity);
+    }
+
+    .atlas-border-gradient {
+      position: relative;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, background-color 0.35s ease;
+    }
+
+    .atlas-border-gradient::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(14,165,233,0.45), rgba(245,158,11,0.35), rgba(225,29,72,0.35), rgba(56,189,248,0.45));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .atlas-border-gradient:hover::before {
+      opacity: 1;
+    }
+
+    .atlas-border-gradient:hover {
+      background: var(--bg-card-hover);
+      transform: translateY(-4px);
+    }
+
+    /* Radial Hover Spotlight inside Bento Cards */
+    .bento-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bento-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(56, 189, 248, 0.14), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .bento-card:hover::after {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       4. ANIMATIONS & MICRO-INTERACTIONS
+       ========================================================================== */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes packetFlowRTL {
+      0% { transform: translateX(0) scale(0.7); opacity: 0; }
+      20% { opacity: 1; transform: translateX(-22px) scale(1); }
+      80% { opacity: 1; transform: translateX(-110px) scale(1); }
+      100% { transform: translateX(-135px) scale(0.7); opacity: 0; }
+    }
+
+    @keyframes sonarPulse {
+      0% { transform: scale(0.7); opacity: 0.75; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    @keyframes phoneShake {
+      0%, 100% { transform: rotate(0deg) translateX(0); }
+      15% { transform: rotate(-14deg) translateX(-8px); }
+      30% { transform: rotate(14deg) translateX(8px); }
+      45% { transform: rotate(-12deg) translateX(-6px); }
+      60% { transform: rotate(12deg) translateX(6px); }
+      75% { transform: rotate(-6deg) translateX(-3px); }
+      90% { transform: rotate(4deg) translateX(2px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    .animate-shake {
+      animation: phoneShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .sonar-ring {
+      animation: sonarPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .packet-dot {
+      animation: packetFlowRTL 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Desktop Cursor Spotlight */
+    #cursor-glow {
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--spotlight-color) 0%, transparent 68%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #0EA5E9, #0066FF);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+
+<body class="relative antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Ambient Desktop Cursor Spotlight -->
+  <div id="cursor-glow" class="hidden lg:block opacity-0"></div>
+
+  <!-- Subtle Uyghur 8-Pointed Geometric Lattice Background -->
+  <div class="fixed inset-0 uyghur-lattice-bg pointer-events-none z-0"></div>
+
+  <!-- Ambient Top Sky Glow -->
+  <div class="fixed top-[-180px] left-1/2 -translate-x-1/2 w-[900px] h-[460px] rounded-full bg-sky-500/15 blur-[130px] pointer-events-none z-0"></div>
+
+  <!-- Toast Notification Container (No alert() used) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-sky-500 text-white font-medium shadow-2xl shadow-sky-500/30 flex items-center gap-2.5 opacity-0 pointer-events-none translate-y-4 transition-all duration-300">
+    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-msg">كۆچۈرۈلدى ✓</span>
+  </div>
+
+  <!-- ==========================================================================
+       STICKY GLASSMORPHIC NAVBAR
+       ========================================================================== -->
+  <header class="sticky top-0 z-40 px-4 sm:px-6 pt-4">
+    <nav class="max-w-7xl mx-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl shadow-lg px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <!-- Brand Logo (Custom SVG Recreation of Uchqur App Icon) -->
+      <a href="#top" class="flex items-center gap-3 group shrink-0">
+        <div class="w-11 h-11 rounded-xl overflow-hidden shadow-lg shadow-sky-500/25 group-hover:scale-105 transition-transform">
+          <!-- Custom Uchqur App Icon SVG -->
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+            <defs>
+              <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38BDF8"/>
+                <stop offset="45%" stop-color="#0284C7"/>
+                <stop offset="100%" stop-color="#0039D7"/>
+              </linearGradient>
+              <linearGradient id="goldArrow" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FDE047"/>
+                <stop offset="50%" stop-color="#F59E0B"/>
+                <stop offset="100%" stop-color="#FEF08A"/>
+              </linearGradient>
+              <linearGradient id="phoneScreen" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#38BDF8"/>
+                <stop offset="100%" stop-color="#0044FF"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" rx="44" fill="url(#iconBg)"/>
+            <!-- Sweeping light waves -->
+            <path d="M0 48 Q60 10 115 0 L0 0 Z" fill="#7DD3FC" opacity="0.35"/>
+            <path d="M0 170 Q85 142 200 165 L200 200 L0 200 Z" fill="#0EA5E9" opacity="0.45"/>
+            <!-- Calligraphic Title -->
+            <text x="100" y="54" text-anchor="middle" fill="#FFFFFF" font-family="'Scheherazade New', 'Amiri', serif" font-weight="700" font-size="42" filter="drop-shadow(0 3px 4px rgba(0,20,80,0.45))">ئۇچقۇر</text>
+            <!-- Left Phone -->
+            <g transform="translate(22, 76) rotate(-7)">
+              <rect x="0" y="0" width="46" height="84" rx="9" fill="#0F172A" stroke="#E2E8F0" stroke-width="2"/>
+              <rect x="4" y="5" width="38" height="74" rx="6" fill="url(#phoneScreen)"/>
+              <path d="M16 42 L30 42 M25 36 L31 42 L25 48" stroke="#FFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </g>
+            <!-- Right Phone -->
+            <g transform="translate(132, 72) rotate(7)">
+              <rect x="0" y="0" width="46" height="84" rx="9" fill="#0F172A" stroke="#E2E8F0" stroke-width="2"/>
+              <rect x="4" y="5" width="38" height="74" rx="6" fill="url(#phoneScreen)"/>
+              <path d="M30 42 L16 42 M21 36 L15 42 L21 48" stroke="#FFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </g>
+            <!-- Top Golden Curved Arrow -->
+            <path d="M68 88 Q100 66 130 82" fill="none" stroke="url(#goldArrow)" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="128,74 139,84 124,89" fill="#FDE047"/>
+            <!-- Bottom Golden Curved Arrow -->
+            <path d="M132 144 Q100 166 70 150" fill="none" stroke="url(#goldArrow)" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="72,158 61,148 76,143" fill="#FDE047"/>
+            <!-- Floating Transfer Icons -->
+            <rect x="86" y="92" width="28" height="20" rx="4" fill="#38BDF8" stroke="#FFF" stroke-width="1.5"/>
+            <rect x="68" y="106" width="18" height="16" rx="3" fill="#10B981" stroke="#FFF" stroke-width="1.5"/>
+            <rect x="114" y="104" width="18" height="16" rx="4" fill="#F43F5E" stroke="#FFF" stroke-width="1.5"/>
+            <polygon points="121,109 127,112 121,115" fill="#FFF"/>
+            <rect x="91" y="120" width="18" height="20" rx="3" fill="#F59E0B" stroke="#FFF" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-lg font-bold leading-tight">ئۇچقۇر</span>
+          <span class="text-[11px] text-[var(--text-muted)] font-code">Uchqur v1.3.1</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--text-secondary)]">
+        <a href="#features" class="hover:text-sky-400 transition-colors">ئالاھىدىلىكلەر</a>
+        <a href="#playground" class="hover:text-sky-400 transition-colors">ئۆزئارا سىناق</a>
+        <a href="#security" class="hover:text-sky-400 transition-colors">بىخەتەرلىك</a>
+        <a href="#install" class="hover:text-sky-400 transition-colors">ئەپنى چۈشۈرۈش</a>
+        <a href="#dev" class="hover:text-sky-400 transition-colors">تەرەققىيات</a>
+      </div>
+
+      <!-- Actions: Theme Toggle + CTA -->
+      <div class="flex items-center gap-2.5">
+        <button id="theme-toggle" aria-label="تېما ئالماشتۇرۇش" class="p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-sky-400/50 transition-all text-[var(--text-primary)]">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="icon-sun" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="icon-moon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+
+        <a href="https://github.com/raxid1228-ux/UyghurAi/releases/download/v1.3.1/uchqur-latest.apk" download="uchqur-latest.apk" onclick="notifyDownload()" class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-l from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/25 hover:shadow-sky-500/45 hover:scale-[1.03] active:scale-95 transition-all">
+          <span>ئەپنى چۈشۈرۈش</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top" class="relative z-10">
+    <!-- ==========================================================================
+         1. HERO SECTION (تۇنجى ئېكران)
+         ========================================================================== -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-20 lg:pt-20 lg:pb-28">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <!-- Hero Text Column -->
+        <div class="lg:col-span-6 space-y-7 text-center lg:text-right">
+          <!-- Eyebrow Badge -->
+          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 text-sky-400 text-xs sm:text-sm font-medium">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
+            </span>
+            <span>UyghurAI گۇرۇپپىسى تارماق قۇرالى • <span class="font-code">v1.3.1 APK</span></span>
+          </div>
+
+          <!-- Monumental Headline -->
+          <h1 class="text-3xl sm:text-5xl lg:text-[3.25rem] font-bold leading-[1.4] sm:leading-[1.35]">
+            <span class="bg-gradient-to-l from-sky-300 via-sky-400 to-blue-500 bg-clip-text text-transparent">ئۇچقۇر</span> — تورسىز، ھەقسىز ۋە يۇقىرى سۈرئەتلىك ھۆججەت ئالماشتۇرۇش قۇرالى
+          </h1>
+
+          <!-- Subtitle -->
+          <p class="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-2xl mx-auto lg:mx-0">
+            شەرقىي تۈركىستانلىقلار ئۈچۈن پاكىز، بىخەتەر، يەڭگىل ۋە <strong class="text-sky-400 font-semibold">%100 تورسىز (Offline-First)</strong> ياسالغان ھۆججەت يوللاش، گۇرۇپپا پاراڭلىشىش ۋە تېلېفون كۆچۈرۈش ئەپى.
+          </p>
+
+          <!-- Dual CTAs -->
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+            <a href="https://github.com/raxid1228-ux/UyghurAi/releases/download/v1.3.1/uchqur-latest.apk" download="uchqur-latest.apk" onclick="notifyDownload()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-l from-sky-500 via-blue-600 to-indigo-600 text-white font-semibold shadow-xl shadow-sky-500/30 hover:shadow-sky-500/50 hover:-translate-y-0.5 transition-all flex items-center gap-2.5">
+              <span>ئەپنى چۈشۈرۈش</span>
+              <span class="text-[11px] font-code px-2 py-0.5 rounded-md bg-white/15">APK</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            </a>
+            <a href="#playground" class="px-7 py-3.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] backdrop-blur-md hover:border-amber-400/60 hover:-translate-y-0.5 transition-all font-semibold flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span>جانلىق سىناق قىلىش</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Hero Interactive Dual-Device Showcase -->
+        <div class="lg:col-span-6">
+          <div class="atlas-border-gradient rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+            <!-- Decorative 8-pointed Uyghur Star Watermark -->
+            <svg class="absolute -top-10 -left-10 w-44 h-44 text-sky-400/10 pointer-events-none" viewBox="0 0 100 100" fill="currentColor">
+              <polygon points="50,2 62,38 98,50 62,62 50,98 38,62 2,50 38,38"/>
+            </svg>
+
+            <!-- Top Status Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-[var(--border-subtle)]">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-medium flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  يەرلىك Wi-Fi قىزىق نۇقتىسى ئاكتىپ
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-code text-amber-400 bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-400/20">
+                <span>SHA-256 ✓</span>
+                <span id="hero-speed">48.6 MB/s</span>
+              </div>
+            </div>
+
+            <!-- Dual Device Visual Transfer Stage -->
+            <div class="py-8 flex items-center justify-between gap-2 sm:gap-4 relative">
+              <!-- Sender Device (Android Phone) -->
+              <div class="w-32 sm:w-40 rounded-2xl border-2 border-sky-400/40 bg-gradient-to-b from-slate-900 to-slate-950 p-3 text-white shadow-xl shadow-sky-500/15 animate-float">
+                <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-3"></div>
+                <div class="rounded-xl bg-gradient-to-br from-sky-500/25 to-blue-600/25 border border-sky-400/25 p-2.5 text-center space-y-1.5">
+                  <div class="text-[11px] text-sky-300 font-medium">ئەۋەتكۈچى (Android)</div>
+                  <div id="hero-file-name" class="text-xs font-semibold truncate">Uyghur_Film_4K.mp4</div>
+                  <div id="hero-file-size" class="text-[10px] font-code text-amber-300">1.42 GB</div>
+                </div>
+                <div class="mt-2.5 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                  <div id="hero-progress-bar" class="h-full w-3/4 bg-gradient-to-l from-amber-400 to-sky-400 rounded-full transition-all duration-500"></div>
+                </div>
+              </div>
+
+              <!-- Animated Golden Data Stream (Center) -->
+              <div class="flex-1 flex flex-col items-center justify-center relative px-1">
+                <div class="w-full h-0.5 bg-gradient-to-l from-sky-400 via-amber-400 to-sky-400 opacity-50 relative">
+                  <span class="packet-dot absolute -top-1.5 right-0 w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_12px_#FACC15]"></span>
+                  <span class="packet-dot absolute -top-1.5 right-0 w-2.5 h-2.5 rounded-full bg-sky-300 shadow-[0_0_10px_#38BDF8]" style="animation-delay: 0.6s;"></span>
+                  <span class="packet-dot absolute -top-1.5 right-0 w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_12px_#F59E0B]" style="animation-delay: 1.2s;"></span>
+                </div>
+                <span id="hero-mode-label" class="mt-3 text-[11px] sm:text-xs font-medium text-sky-400 bg-sky-500/10 px-3 py-1 rounded-full border border-sky-400/25 text-center">
+                  TCP/HTTP • 0 ئېقىم
+                </span>
+              </div>
+
+              <!-- Receiver Device (Laptop / iPhone Browser) -->
+              <div class="w-32 sm:w-44 rounded-2xl border-2 border-indigo-400/40 bg-gradient-to-b from-slate-900 to-slate-950 p-3 text-white shadow-xl shadow-blue-600/15 animate-float" style="animation-delay: 1.2s;">
+                <div class="flex items-center gap-1 mb-2.5 justify-end">
+                  <span class="w-2 h-2 rounded-full bg-rose-500/80"></span>
+                  <span class="w-2 h-2 rounded-full bg-amber-400/80"></span>
+                  <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+                </div>
+                <div class="rounded-xl bg-gradient-to-br from-indigo-500/25 to-sky-500/20 border border-indigo-400/25 p-2.5 text-center space-y-1.5">
+                  <div class="text-[11px] text-indigo-300 font-medium">قوبۇللىغۇچى (تور كۆرگۈچ)</div>
+                  <div class="text-[10px] font-code text-sky-300 truncate">192.168.43.1:8080</div>
+                  <div class="text-[10px] text-emerald-400">ئەپ قاچىلاش ھاجەتسىز ✓</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Mode Switcher Pills -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-[var(--border-subtle)]">
+              <button onclick="setHeroMode('file', this)" class="hero-pill active px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow-md transition-all">ھۆججەت يوللاش</button>
+              <button onclick="setHeroMode('clone', this)" class="hero-pill px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-sky-400 transition-all">تېلېفون كۆچۈرۈش</button>
+              <button onclick="setHeroMode('chat', this)" class="hero-pill px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-sky-400 transition-all">تورسىز پاراڭ</button>
+              <button onclick="setHeroMode('qr', this)" class="hero-pill px-3 py-2 rounded-xl text-xs font-medium bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-sky-400 transition-all">QR ھەمبەھىر</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Metrics Strip -->
+      <div class="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4 reveal">
+        <div class="atlas-border-gradient rounded-2xl p-5 text-center">
+          <div class="text-2xl sm:text-3xl font-bold text-sky-400">0 ئېقىم</div>
+          <div class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">تورسىز يوللاش</div>
+        </div>
+        <div class="atlas-border-gradient rounded-2xl p-5 text-center">
+          <div class="text-2xl sm:text-3xl font-bold text-amber-400 font-code">SHA-256</div>
+          <div class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">پۈتۈنلۈك دەلىللەش</div>
+        </div>
+        <div class="atlas-border-gradient rounded-2xl p-5 text-center">
+          <div class="text-2xl sm:text-3xl font-bold text-sky-400">4 سىستېما</div>
+          <div class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 font-code">Android · iOS · Win · Mac</div>
+        </div>
+        <div class="atlas-border-gradient rounded-2xl p-5 text-center">
+          <div class="text-2xl sm:text-3xl font-bold text-emerald-400">%0 تېلېمېتىرىيە</div>
+          <div class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">مۇتلەق مەخپىيەتلىك</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         2. BENTO GRID — 9 CORE FEATURES (ئاساسلىق ئالاھىدىلىكلىرى)
+         ========================================================================== -->
+    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+      <div class="text-center max-w-3xl mx-auto mb-14 reveal">
+        <span class="text-xs font-semibold uppercase text-sky-400 bg-sky-500/10 px-4 py-1.5 rounded-full border border-sky-400/20">9 يادرولۇق ئىقتىدار</span>
+        <h2 class="text-3xl sm:text-4xl font-bold mt-4">ئاساسلىق ئالاھىدىلىكلىرى</h2>
+        <p class="text-[var(--text-secondary)] mt-3">تورسىز، تېز ۋە بىخەتەر ھۆججەت ئالماشتۇرۇش ئۈچۈن ھەربىر ئىنچىكە ھالقا پىششىق لايىھەلەنگەن.</p>
+      </div>
+
+      <!-- Asymmetric Awwwards Bento Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-5">
+        <!-- Feature 1 (Wide) -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-6 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+          </div>
+          <h3 class="text-xl font-bold mb-2.5">1. تورسىز ۋە ھەقسىز يوللاش (0 ئېقىم)</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">ئىنتېرنېت ياكى كۆچمە ئېقىم تەلەپ قىلمايدۇ. بىر تېلېفون يەرلىك Wi-Fi قىزىق نۇقتىسى (<span class="font-code text-sky-400">LocalOnlyHotspot</span>) قۇرىدۇ، باشقا ئۈسكۈنىلەر بىۋاسىتە ئۇلىنىدۇ.</p>
+        </article>
+
+        <!-- Feature 2 (Wide) -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-6 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <h3 class="text-xl font-bold mb-2.5">2. يۇقىرى سۈرئەت (TCP/HTTP + SHA-256)</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">بىۋاسىتە يەرلىك TCP/HTTP ئېقىمى ئارقىلىق كۆكچىشتىن نەچچە ئون ھەسسە تېز؛ چوڭ فىلىم، ئويۇن ۋە ئەپلەرنى سېكۇنت ئىچىدە يوللايدۇ ۋە ھەربىر ھۆججەتنى <span class="font-code text-amber-400">SHA-256</span> بىلەن دەلىللەيدۇ.</p>
+        </article>
+
+        <!-- Feature 3 -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-4 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">3. كۆپ سىستېما قوللاش</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">ئىچىگە قاچىلانغان %100 يەرلىك ئۇيغۇرچە تور كۆرگۈچ بېتى ئارقىلىق iPhone، Windows ۋە macOS كومپيۇتېرلىرى ھېچقانداق قوشۇمچە ئەپ قاچىلىمايلا ھۆججەت چۈشۈرەلەيدۇ ۋە يوللىيالايدۇ.</p>
+        </article>
+
+        <!-- Feature 4 -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-4 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">4. گۇرۇپپا بولۇپ ھەمبەھىرلەش</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">بىر نەچچە كىشى بىر گۇرۇپپىغا كىرىپ رەسىم، ناخشا، ھۆججەت ۋە ئەپلەرنى بىرلا ۋاقىتتا تارقىتالايدۇ.</p>
+        </article>
+
+        <!-- Feature 5 -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-4 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">5. تېلېفون كۆچۈرۈش</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">كونا تېلېفوندىكى ئالاقىداشلار (vCard)، رەسىملەر، ھۆججەتلەر ۋە قاچىلانغان ئەپلەرنى (APK) يېڭى تېلېفونغا بىر كۇنۇپكا بىلەن كۆچۈرىدۇ.</p>
+        </article>
+
+        <!-- Feature 6 -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-4 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">6. ئاسان ئۇلىنىش (QR ۋە سىلكىش)</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">يەرلىك QR كودىنى سىكانىرلاش ياكى تېلېفوننى سىلكىش (<span class="font-code text-purple-300">Accelerometer + UDP</span>) ئارقىلىق دەرھال ئۇلىنىدۇ.</p>
+        </article>
+
+        <!-- Feature 7 -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-4 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">7. تورسىز پاراڭلىشىش</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">ئۇلانغان ئۈسكۈنىلەر ئۆزئارا ياكى توپ ھالەتتە يەرلىك توردا پاراڭلىشالايدۇ.</p>
+        </article>
+
+        <!-- Feature 8 -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 md:col-span-3 lg:col-span-4 reveal">
+          <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">8. 0 ئېقىم بىلەن ئەپنى QR ھەمبەھىرلەش</h3>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">تېلېفونىدا «ئۇچقۇر» يوق دوستىڭىز قىزىق نۇقتىغا ئۇلىنىپ QR نى سىكانىرلىسىلا ياكى يەرلىك ئادرېسنى ئاچسىلا APK نى بىۋاسىتە چۈشۈرۈۋالالايدۇ.</p>
+        </article>
+
+        <!-- Feature 9 (Full Width Cultural Highlight) -->
+        <article class="bento-card atlas-border-gradient rounded-3xl p-6 sm:p-8 md:col-span-6 lg:col-span-12 reveal flex flex-col md:flex-row items-start md:items-center gap-6">
+          <div class="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-sky-500/20 via-amber-500/20 to-rose-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
+            <svg class="w-9 h-9" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5">
+              <polygon points="50,6 62,38 94,50 62,62 50,94 38,62 6,50 38,38"/>
+              <circle cx="50" cy="50" r="10" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold mb-2">9. ئۇيغۇر مىللىي نەقىشلىك كۆرۈنمە لايىھە</h3>
+            <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">شەرقىي تۈركىستان كۆك-ئاق ۋە ئەتلەس رەڭلىرى، 8 قىرلىق ئۇيغۇر گېئومېتىرىيەلىك نەقىشلىرى، تولۇق RTL ۋە يەرلىك ئۇيغۇرچە فونت بىلەن لايىھەلەنگەن.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         3. INTERACTIVE EXPERIENCE PLAYGROUND (جانلىق ئىقتىدار سىنىقى)
+         ========================================================================== -->
+    <section id="playground" class="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+      <div class="text-center max-w-3xl mx-auto mb-12 reveal">
+        <span class="text-xs font-semibold text-amber-400 bg-amber-500/10 px-4 py-1.5 rounded-full border border-amber-400/25">ئۆزئارا تەسىرلىك سىناق مەيدانى</span>
+        <h2 class="text-3xl sm:text-4xl font-bold mt-4">جانلىق ئىقتىدار سىنىقى</h2>
+        <p class="text-[var(--text-secondary)] mt-3">ئۇچقۇرنىڭ سۈرئىتى، سىلكىپ ئۇلىنىشى ۋە تورسىز پاراڭلىشىش ئىقتىدارىنى ھازىرلا بۇ يەردە سىناپ بېقىڭ.</p>
+      </div>
+
+      <div class="atlas-border-gradient rounded-3xl p-5 sm:p-8 reveal">
+        <!-- Playground Tabs -->
+        <div class="flex flex-wrap gap-2.5 pb-6 border-b border-[var(--border-subtle)]">
+          <button onclick="switchPlaygroundTab('speed', this)" class="pg-tab px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-500 text-white shadow-lg shadow-sky-500/25 transition-all">
+            سۈرئەت ۋە SHA-256 تەقلىدچىسى
+          </button>
+          <button onclick="switchPlaygroundTab('shake', this)" class="pg-tab px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-sky-400 transition-all">
+            سىلكىپ ئۇلىنىش ۋە QR كودى
+          </button>
+          <button onclick="switchPlaygroundTab('chat', this)" class="pg-tab px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-sky-400 transition-all">
+            تورسىز يەرلىك پاراڭلىشىش
+          </button>
+        </div>
+
+        <!-- TAB 1: Speed & SHA-256 Simulator -->
+        <div id="tab-speed" class="pt-7 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-sm text-[var(--text-secondary)]">ھۆججەت چوڭلۇقىنى تاللاڭ:</span>
+              <button onclick="selectFileSize(100, 'رەسىم توپلىمى (100 MB)', this)" class="size-btn px-4 py-2 rounded-xl text-xs font-semibold border border-sky-400 bg-sky-500/15 text-sky-400">100 MB</button>
+              <button onclick="selectFileSize(1024, '4K فىلىم (1 GB)', this)" class="size-btn px-4 py-2 rounded-xl text-xs font-medium border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-sky-400/50">1 GB فىلىم</button>
+              <button onclick="selectFileSize(4608, 'چوڭ ئويۇن (4.5 GB)', this)" class="size-btn px-4 py-2 rounded-xl text-xs font-medium border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-sky-400/50">4.5 GB ئويۇن</button>
+            </div>
+            <button id="start-sim-btn" onclick="startSpeedSimulation()" class="px-6 py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-orange-500 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/25 hover:scale-[1.02] active:scale-95 transition-all">
+              تورسىز يوللاشنى باشلاش ⚡
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Uchqur Bar -->
+            <div class="rounded-2xl p-5 bg-[var(--bg-secondary)] border border-sky-400/30 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sky-400">ئۇچقۇر (يەرلىك TCP/HTTP)</span>
+                <span class="text-xs font-code text-amber-400">~55.4 MB/s</span>
+              </div>
+              <div class="h-3.5 w-full bg-slate-800/70 rounded-full overflow-hidden">
+                <div id="uchqur-bar" class="h-full w-0 bg-gradient-to-l from-amber-400 via-sky-400 to-blue-500 rounded-full transition-all duration-100"></div>
+              </div>
+              <div class="flex justify-between text-xs text-[var(--text-secondary)]">
+                <span id="uchqur-status">تەييار...</span>
+                <span id="uchqur-pct" class="font-code">0%</span>
+              </div>
+            </div>
+
+            <!-- Bluetooth Bar -->
+            <div class="rounded-2xl p-5 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-3 opacity-85">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-[var(--text-secondary)]">ئادەتتىكى كۆكچىش (Bluetooth)</span>
+                <span class="text-xs font-code text-[var(--text-muted)]">~2.1 MB/s</span>
+              </div>
+              <div class="h-3.5 w-full bg-slate-800/70 rounded-full overflow-hidden">
+                <div id="bt-bar" class="h-full w-0 bg-slate-500 rounded-full transition-all duration-100"></div>
+              </div>
+              <div class="flex justify-between text-xs text-[var(--text-muted)]">
+                <span id="bt-status">تەييار...</span>
+                <span id="bt-pct" class="font-code">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SHA-256 Verified Output -->
+          <div id="sha-box" class="hidden rounded-2xl p-4 bg-emerald-500/10 border border-emerald-400/30 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-emerald-400 text-sm font-semibold">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>ھۆججەت پۈتۈنلۈكى SHA-256 بىلەن دەلىللەندى!</span>
+            </div>
+            <code id="sha-hash" class="text-xs font-code text-emerald-300 break-all"></code>
+          </div>
+        </div>
+
+        <!-- TAB 2: Shake-to-Connect & Local QR -->
+        <div id="tab-shake" class="hidden pt-7">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <!-- Shake Phone Stage -->
+            <div class="flex flex-col items-center justify-center py-6 relative">
+              <div id="sonar-container" class="relative flex items-center justify-center">
+                <span id="sonar-1" class="hidden absolute w-28 h-28 rounded-full border-2 border-sky-400/60 sonar-ring"></span>
+                <span id="sonar-2" class="hidden absolute w-28 h-28 rounded-full border-2 border-amber-400/60 sonar-ring" style="animation-delay: 0.7s;"></span>
+                <div id="shake-phone" class="relative z-10 w-28 h-48 rounded-3xl border-2 border-sky-400 bg-slate-900 p-3 flex flex-col items-center justify-between shadow-2xl shadow-sky-500/20">
+                  <div class="w-10 h-1 bg-slate-700 rounded-full"></div>
+                  <svg class="w-10 h-10 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0"/></svg>
+                  <span id="shake-status-text" class="text-[11px] text-center text-sky-300">سىلكىشكە تەييار</span>
+                </div>
+              </div>
+
+              <button onclick="triggerShakeConnect()" class="mt-7 px-6 py-3 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 text-white font-semibold text-sm shadow-lg shadow-sky-500/30 hover:scale-105 active:scale-95 transition-all">
+                تېلېفوننى سىلكىش (UDP ئىزدەش) 📳
+              </button>
+            </div>
+
+            <!-- Generated Local QR & Address -->
+            <div class="rounded-2xl p-6 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex flex-col items-center text-center space-y-4">
+              <div class="text-sm font-semibold text-sky-400">يەرلىك تور QR كودى (0 ئېقىم)</div>
+              <!-- Crisp SVG QR Code -->
+              <div class="p-3 bg-white rounded-2xl shadow-lg">
+                <svg class="w-36 h-36 text-slate-950" viewBox="0 0 100 100" fill="currentColor">
+                  <rect x="6" y="6" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                  <rect x="13" y="13" width="10" height="10" rx="1"/>
+                  <rect x="70" y="6" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                  <rect x="77" y="13" width="10" height="10" rx="1"/>
+                  <rect x="6" y="70" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                  <rect x="13" y="77" width="10" height="10" rx="1"/>
+                  <rect x="40" y="10" width="8" height="8"/><rect x="52" y="10" width="8" height="8"/>
+                  <rect x="40" y="24" width="14" height="8"/><rect x="10" y="42" width="14" height="8"/>
+                  <rect x="32" y="42" width="18" height="18" rx="3" fill="#0284C7"/>
+                  <rect x="58" y="42" width="10" height="10"/><rect x="76" y="42" width="14" height="8"/>
+                  <rect x="42" y="68" width="10" height="10"/><rect x="58" y="62" width="16" height="8"/>
+                  <rect x="78" y="62" width="12" height="12"/><rect x="44" y="82" width="18" height="10"/>
+                  <rect x="70" y="80" width="20" height="12"/>
+                </svg>
+              </div>
+              <div class="flex items-center gap-2 bg-[var(--bg-primary)] px-4 py-2 rounded-xl border border-[var(--border-subtle)]">
+                <code class="text-xs sm:text-sm font-code text-sky-400">http://192.168.43.1:8080</code>
+                <button onclick="copyText('http://192.168.43.1:8080')" class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 hover:bg-sky-500 hover:text-white transition-colors">كۆچۈرۈش</button>
+              </div>
+              <p id="peer-connected-msg" class="text-xs text-[var(--text-muted)]">تور كۆرگۈچتە بۇ ئادرېسنى ئېچىپ بىۋاسىتە ھۆججەت ئالماشتۇرۇڭ.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Offline Local Chat Simulator -->
+        <div id="tab-chat" class="hidden pt-7">
+          <div class="max-w-2xl mx-auto rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-sky-500/10">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span class="text-sm font-bold">گۇرۇپپا پاراڭلىشىش (ئەخمەت، دىلدار)</span>
+              </div>
+              <span class="text-xs font-medium text-emerald-400 bg-emerald-500/15 px-3 py-1 rounded-full">Wi-Fi يەرلىك • 0 KB ئېقىم</span>
+            </div>
+
+            <div id="chat-messages" class="p-5 h-64 overflow-y-auto space-y-3 text-sm">
+              <div class="flex flex-col items-start">
+                <span class="text-[11px] text-[var(--text-muted)] mb-1">ئەخمەت (يەرلىك Wi-Fi)</span>
+                <div class="px-4 py-2.5 rounded-2xl rounded-tr-sm bg-[var(--bg-card)] border border-[var(--border-subtle)] max-w-[85%]">
+                  ئەسسالامۇئەلەيكۇم! ھېلىقى رەسىملەرنى «ئۇچقۇر» ئارقىلىق يوللاپ قويدۇم، بىر سېكۇنتتىلا كېلىپتۇ!
+                </div>
+              </div>
+            </div>
+
+            <form onsubmit="sendOfflineMessage(event)" class="p-3.5 border-t border-[var(--border-subtle)] flex gap-2.5 bg-[var(--bg-card)]">
+              <input id="chat-input" type="text" placeholder="ئۇيغۇرچە ئۇچۇر يېزىپ يوللاڭ..." class="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-sky-400" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm transition-colors">يوللاش</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         4. PRIVACY & SECURITY VAULT (مەخپىيەتلىك ۋە بىخەتەرلىك كاپالىتى)
+         ========================================================================== -->
+    <section id="security" class="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+      <div class="relative rounded-3xl p-7 sm:p-12 overflow-hidden border border-rose-500/35 bg-gradient-to-br from-slate-950 via-[#091224] to-[#170914] text-slate-100 shadow-2xl reveal">
+        <!-- Subtle Crimson & Azure Glow -->
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-rose-600/15 blur-[90px] pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-sky-500/15 blur-[90px] pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
+            <div class="space-y-2">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-400 text-xs font-semibold">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                UyghurAI قىزىل سىزىقى
+              </span>
+              <h2 class="text-2xl sm:text-4xl font-bold">مەخپىيەتلىك ۋە بىخەتەرلىك كاپالىتى</h2>
+            </div>
+
+            <!-- 8-Pointed Uyghur Shield Emblem -->
+            <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-400/30 flex items-center justify-center text-rose-400 shrink-0">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+          </div>
+
+          <!-- 3 Strict Guarantees -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 py-8">
+            <div class="rounded-2xl p-6 bg-white/[0.04] border border-white/10 hover:border-rose-400/40 transition-colors">
+              <h3 class="text-lg font-bold text-rose-400 mb-2.5">نۆل تېلېمېتىرىيە</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">ھېچقانداق سىرتقى مۇلازىمېتىر، بۇلۇت، ئانالىتىكا ياكى كۆزىتىش كودى يوق.</p>
+            </div>
+
+            <div class="rounded-2xl p-6 bg-white/[0.04] border border-white/10 hover:border-sky-400/40 transition-colors">
+              <h3 class="text-lg font-bold text-sky-400 mb-2.5">خىتاي API/SDK/AI مودېللىرى %0</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">بارلىق كود ساپ يەرلىك، تاشقى CDN سىز.</p>
+            </div>
+
+            <div class="rounded-2xl p-6 bg-white/[0.04] border border-white/10 hover:border-amber-400/40 transition-colors">
+              <h3 class="text-lg font-bold text-amber-400 mb-2.5">سانلىق مەلۇمات ئىگىلىك ھوقۇقى</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">بارلىق تارىخ ۋە پاراڭلار پەقەت ئۈسكۈنىڭىزدە ساقلىنىدۇ؛ خالىغان ۋاقىتتا JSON/Markdown ياكى AES-256-GCM مەخپىيلەشتۈرۈلگەن ھالەتتە چىقىرىش ۋە پاكىز ئۆچۈرۈش مۇمكىن.</p>
+            </div>
+          </div>
+
+          <!-- Security Badges -->
+          <div class="flex flex-wrap gap-3 pt-4 border-t border-white/10">
+            <span class="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-code text-sky-300">Zero Telemetry</span>
+            <span class="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-code text-rose-300">0% External CDN</span>
+            <span class="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-code text-amber-300">AES-256-GCM</span>
+            <span class="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-code text-emerald-300">SHA-256 Verified</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         5. INSTALLATION & USAGE TIMELINE (ئەپنى چۈشۈرۈش ۋە ئىشلىتىش)
+         ========================================================================== -->
+    <section id="install" class="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+      <div class="text-center max-w-3xl mx-auto mb-12 reveal">
+        <span class="text-xs font-semibold text-sky-400 bg-sky-500/10 px-4 py-1.5 rounded-full border border-sky-400/20">بىۋاسىتە چۈشۈرۈش ۋە 4 ئاددىي قەدەم</span>
+        <h2 class="text-3xl sm:text-4xl font-bold mt-4">ئەپنى چۈشۈرۈش ۋە ئىشلىتىش</h2>
+      </div>
+
+      <!-- Prominent Direct APK Download Card -->
+      <div class="atlas-border-gradient rounded-3xl p-6 sm:p-8 mb-10 flex flex-col md:flex-row items-center justify-between gap-6 reveal">
+        <div class="space-y-2 text-center md:text-right">
+          <div class="inline-flex items-center gap-2 text-xs font-code text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-400/25">
+            <span>Android 7.0+ (API 24)</span>
+            <span>•</span>
+            <span>uchqur-latest.apk (v1.3.1)</span>
+          </div>
+          <h3 class="text-xl sm:text-2xl font-bold">ئۇچقۇرنىڭ ئەڭ يېڭى نەشرىنى بىۋاسىتە چۈشۈرۈڭ</h3>
+          <p class="text-sm text-[var(--text-secondary)]">تۆۋەندىكى كۇنۇپكىنى باسقان ھامان ئەپنىڭ رەسمىي APK ھۆججىتى بىۋاسىتە چۈشىدۇ.</p>
+        </div>
+        <a href="https://github.com/raxid1228-ux/UyghurAi/releases/download/v1.3.1/Uchqur-v1.3.1.apk" download="uchqur-latest.apk" onclick="notifyDownload()" class="shrink-0 px-8 py-4 rounded-2xl bg-gradient-to-l from-sky-500 via-blue-600 to-indigo-600 text-white font-bold text-base shadow-xl shadow-sky-500/30 hover:shadow-sky-500/50 hover:scale-[1.03] active:scale-95 transition-all flex items-center gap-3">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>ئەپنى چۈشۈرۈش</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="atlas-border-gradient rounded-3xl p-6 reveal">
+          <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white font-bold text-lg flex items-center justify-center mb-5 shadow-lg shadow-sky-500/30">1</div>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <span class="font-code text-sky-400 font-semibold">Android 7.0 (API 24)</span> ياكى ئۇنىڭدىن يۇقىرى تېلېفونغا «ئۇچقۇر» نى قاچىلاڭ.
+          </p>
+        </div>
+
+        <div class="atlas-border-gradient rounded-3xl p-6 reveal">
+          <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white font-bold text-lg flex items-center justify-center mb-5 shadow-lg shadow-blue-600/30">2</div>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+            باش بەتتە <strong class="text-[var(--text-primary)]">«قىزىق نۇقتا قۇرۇش»</strong> نى بېسىڭ ياكى ئىككى ئۈسكۈنىنى ئوخشاش Wi-Fi غا ئۇلاڭ.
+          </p>
+        </div>
+
+        <div class="atlas-border-gradient rounded-3xl p-6 reveal">
+          <div class="w-11 h-11 rounded-2xl bg-amber-500 text-slate-950 font-bold text-lg flex items-center justify-center mb-5 shadow-lg shadow-amber-500/30">3</div>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+            رەسىم، ھۆججەت ياكى ئەپ تاللاپ يوللاڭ؛ ياكى iPhone/كومپيۇتېر تور كۆرگۈچىدە ئېكراندىكى <code class="font-code text-sky-400">http://&lt;IP&gt;:&lt;Port&gt;</code> ئادرېسىنى ئېچىڭ.
+          </p>
+        </div>
+
+        <div class="atlas-border-gradient rounded-3xl p-6 reveal">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-lg flex items-center justify-center mb-5 shadow-lg shadow-emerald-500/30">4</div>
+          <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+            APK پۈتۈنلۈكىنى تەكشۈرۈش ئۈچۈن «QR ھەمبەھىر» بېتىدە كۆرۈنگەن <strong class="font-code text-emerald-400">SHA-256</strong> قىممىتىنى سېلىشتۇرۇڭ.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         6. DEVELOPER & BUILD TERMINAL (تەرەققىيات ۋە تېست بۇيرۇقلىرى)
+         ========================================================================== -->
+    <section id="dev" class="max-w-5xl mx-auto px-4 sm:px-6 py-16">
+      <div class="text-center mb-10 reveal">
+        <h2 class="text-2xl sm:text-3xl font-bold">تەرەققىيات ۋە تېست بۇيرۇقلىرى</h2>
+      </div>
+
+      <div class="rounded-3xl border border-sky-400/25 bg-[#050B16] text-slate-200 shadow-2xl overflow-hidden reveal">
+        <!-- Terminal Header -->
+        <div class="px-5 py-3.5 bg-white/[0.04] border-b border-white/10 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+          </div>
+          <span class="text-xs font-code text-slate-400">bash — uchqur-android</span>
+        </div>
+
+        <!-- Terminal Body -->
+        <div class="p-5 sm:p-7 space-y-6">
+          <!-- Command 1 -->
+          <div class="space-y-2">
+            <div class="text-xs sm:text-sm text-sky-400"># يۇنىت، ئىنتېگراتسىيە، بىخەتەرلىك ۋە Robolectric تېستلىرىنى ئىجرا قىلىش</div>
+            <div class="flex items-center justify-between gap-3 bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3" dir="ltr">
+              <code class="text-xs sm:text-sm font-code text-emerald-300 overflow-x-auto">./gradlew :app:testDebugUnitTest</code>
+              <button onclick="copyText('./gradlew :app:testDebugUnitTest')" class="shrink-0 px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white text-xs font-uyghur transition-colors">كۆچۈرۈش</button>
+            </div>
+          </div>
+
+          <!-- Command 2 -->
+          <div class="space-y-2">
+            <div class="text-xs sm:text-sm text-sky-400"># APK قۇراشتۇرۇش</div>
+            <div class="flex items-center justify-between gap-3 bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3" dir="ltr">
+              <code class="text-xs sm:text-sm font-code text-amber-300 overflow-x-auto">./gradlew :app:assembleDebug</code>
+              <button onclick="copyText('./gradlew :app:assembleDebug')" class="shrink-0 px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white text-xs font-uyghur transition-colors">كۆچۈرۈش</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         7. CULTURAL QUOTE & FOOTER
+         ========================================================================== -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-16 pb-12 text-center reveal">
+      <div class="atlas-border-gradient rounded-3xl p-8 sm:p-12 relative overflow-hidden">
+        <div class="flex justify-center mb-4 text-amber-400/80">
+          <svg class="w-10 h-10" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4">
+            <polygon points="50,6 62,38 94,50 62,62 50,94 38,62 6,50 38,38"/>
+          </svg>
+        </div>
+        <blockquote class="font-calligraphy text-2xl sm:text-4xl font-bold leading-relaxed text-[var(--text-primary)]">
+          «بىلىم بىلەن ئۇلۇغلۇققا يېتەر كىشى»
+        </blockquote>
+        <p class="mt-4 text-sm sm:text-base text-sky-400 font-medium">
+          — يۈسۈپ خاس ھاجىپ (قۇتادغۇبىلىك)
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-lg mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="font-bold text-lg text-sky-400">ئۇچقۇر</span>
+        <span class="text-sm text-[var(--text-secondary)]">UyghurAI گۇرۇپپىسى • نەشرى <span class="font-code">v1.3.1</span></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="https://github.com/raxid1228-ux/UyghurAi/releases/download/v1.3.1/Uchqur-v1.3.1.apk" download="uchqur-latest.apk" onclick="notifyDownload()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold flex items-center gap-2 transition-all shadow-md shadow-sky-500/20">
+          <span>ئەپنى چۈشۈرۈش</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        </a>
+        <a href="#top" class="px-4 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-sky-400/50 text-xs font-semibold flex items-center gap-2 transition-all">
+          <span>ئۈستىگە قايتىش</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       INTERACTIVE JAVASCRIPT
+       ========================================================================== -->
+  <script>
+    // 1. Desktop Cursor Spotlight & Bento Card Radial Hover
+    const cursorGlow = document.getElementById('cursor-glow');
+    document.addEventListener('mousemove', (e) => {
+      if (cursorGlow) {
+        cursorGlow.style.opacity = '1';
+        cursorGlow.style.left = e.clientX + 'px';
+        cursorGlow.style.top = e.clientY + 'px';
+      }
+    });
+
+    document.querySelectorAll('.bento-card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // 2. Light / Dark Theme Toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    const iconSun = document.getElementById('icon-sun');
+    const iconMoon = document.getElementById('icon-moon');
+
+    themeToggle.addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      iconSun.classList.toggle('hidden', isDark);
+      iconMoon.classList.toggle('hidden', !isDark);
+    });
+
+    // 3. Scroll Reveal Observer
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+
+    // 4. Hero Mode Switcher
+    const heroModes = {
+      file:  { name: 'Uyghur_Film_4K.mp4', size: '1.42 GB', speed: '48.6 MB/s', label: 'TCP/HTTP • 0 ئېقىم', bar: '78%' },
+      clone: { name: 'ئالاقىداش + 24 ئەپ (APK)', size: '3.10 GB', speed: '54.2 MB/s', label: 'تېلېفون كۆچۈرۈش • بىر كۇنۇپكا', bar: '92%' },
+      chat:  { name: 'گۇرۇپپا پاراڭلىشىش', size: '0 KB ئېقىم', speed: 'يەرلىك Wi-Fi', label: 'تورسىز پاراڭلىشىش', bar: '100%' },
+      qr:    { name: 'Uchqur_v1.0.0.apk', size: '12.4 MB', speed: 'QR ھەمبەھىر', label: 'SHA-256 دەلىللەندى ✓', bar: '100%' },
+    };
+
+    function setHeroMode(mode, btn) {
+      const data = heroModes[mode];
+      document.getElementById('hero-file-name').textContent = data.name;
+      document.getElementById('hero-file-size').textContent = data.size;
+      document.getElementById('hero-speed').textContent = data.speed;
+      document.getElementById('hero-mode-label').textContent = data.label;
+      document.getElementById('hero-progress-bar').style.width = data.bar;
+
+      document.querySelectorAll('.hero-pill').forEach((b) => {
+        b.classList.remove('bg-sky-500', 'text-white', 'shadow-md');
+        b.classList.add('bg-[var(--bg-secondary)]', 'text-[var(--text-secondary)]');
+      });
+      btn.classList.remove('bg-[var(--bg-secondary)]', 'text-[var(--text-secondary)]');
+      btn.classList.add('bg-sky-500', 'text-white', 'shadow-md');
+    }
+
+    // 5. Playground Tabs Switcher
+    function switchPlaygroundTab(tabName, btn) {
+      ['speed', 'shake', 'chat'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.pg-tab').forEach((b) => {
+        b.classList.remove('bg-sky-500', 'text-white', 'shadow-lg', 'shadow-sky-500/25');
+        b.classList.add('bg-[var(--bg-secondary)]', 'text-[var(--text-secondary)]');
+      });
+      btn.classList.remove('bg-[var(--bg-secondary)]', 'text-[var(--text-secondary)]');
+      btn.classList.add('bg-sky-500', 'text-white', 'shadow-lg', 'shadow-sky-500/25');
+    }
+
+    // 6. Tab 1: Speed & SHA-256 Simulator
+    let selectedSizeMB = 100;
+    let simInterval = null;
+
+    function selectFileSize(mb, label, btn) {
+      selectedSizeMB = mb;
+      document.querySelectorAll('.size-btn').forEach((b) => {
+        b.classList.remove('border-sky-400', 'bg-sky-500/15', 'text-sky-400', 'font-semibold');
+        b.classList.add('border-[var(--border-subtle)]', 'text-[var(--text-secondary)]');
+      });
+      btn.classList.remove('border-[var(--border-subtle)]', 'text-[var(--text-secondary)]');
+      btn.classList.add('border-sky-400', 'bg-sky-500/15', 'text-sky-400', 'font-semibold');
+    }
+
+    function generateRandomSha256() {
+      const chars = '0123456789abcdef';
+      let hash = '';
+      for (let i = 0; i < 64; i++) hash += chars[Math.floor(Math.random() * 16)];
+      return hash;
+    }
+
+    function startSpeedSimulation() {
+      if (simInterval) clearInterval(simInterval);
+      const uBar = document.getElementById('uchqur-bar');
+      const bBar = document.getElementById('bt-bar');
+      const uPct = document.getElementById('uchqur-pct');
+      const bPct = document.getElementById('bt-pct');
+      const uStatus = document.getElementById('uchqur-status');
+      const bStatus = document.getElementById('bt-status');
+      const shaBox = document.getElementById('sha-box');
+
+      shaBox.classList.add('hidden');
+      let uProgress = 0;
+      let bProgress = 0;
+      const stepU = selectedSizeMB === 100 ? 12 : selectedSizeMB === 1024 ? 5 : 2.8;
+      const stepB = stepU * 0.04;
+
+      uStatus.textContent = 'يوللىنىۋاتىدۇ...';
+      bStatus.textContent = 'كۆكچىش بىلەن ئاستا يوللىنىۋاتىدۇ...';
+
+      simInterval = setInterval(() => {
+        uProgress = Math.min(100, uProgress + stepU);
+        bProgress = Math.min(100, bProgress + stepB);
+
+        uBar.style.width = uProgress.toFixed(1) + '%';
+        bBar.style.width = bProgress.toFixed(1) + '%';
+        uPct.textContent = Math.round(uProgress) + '%';
+        bPct.textContent = bProgress.toFixed(1) + '%';
+
+        if (uProgress >= 100) {
+          clearInterval(simInterval);
+          uStatus.textContent = 'تاماملاندى! (كۆكچىشتىن 26 ھەسسە تېز)';
+          bStatus.textContent = 'تېخى يېرىمىغىمۇ يەتمىدى...';
+          document.getElementById('sha-hash').textContent = generateRandomSha256();
+          shaBox.classList.remove('hidden');
+        }
+      }, 60);
+    }
+
+    // 7. Tab 2: Shake-to-Connect
+    function triggerShakeConnect() {
+      const phone = document.getElementById('shake-phone');
+      const s1 = document.getElementById('sonar-1');
+      const s2 = document.getElementById('sonar-2');
+      const status = document.getElementById('shake-status-text');
+      const peerMsg = document.getElementById('peer-connected-msg');
+
+      phone.classList.remove('animate-shake');
+      void phone.offsetWidth;
+      phone.classList.add('animate-shake');
+      s1.classList.remove('hidden');
+      s2.classList.remove('hidden');
+      status.textContent = 'UDP ئىزدەۋاتىدۇ...';
+
+      setTimeout(() => {
+        status.textContent = 'ئۇلاندى ✓';
+        peerMsg.innerHTML = '<span class="text-emerald-400 font-semibold">يېقىن ئەتراپتىكى «دىلدارنىڭ تېلېفونى» بىلەن مۇۋەپپەقىيەتلىك ئۇلاندى!</span>';
+        showToast('تېلېفون مۇۋەپپەقىيەتلىك ئۇلاندى ✓');
+      }, 950);
+    }
+
+    // 8. Tab 3: Offline Local Chat Simulator
+    const peerReplies = [
+      'قوبۇل قىلدىم! يەرلىك Wi-Fi دا نەقەدەر تېز ئىشلەيدىكەن.',
+      'ھېچقانداق ئېقىم كەتمىدى، رەھمەت!',
+      'مەنمۇ ھازىر بىر نەچچە رەسىم يوللاپ بېرەي.'
+    ];
+    let replyIndex = 0;
+
+    function sendOfflineMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const box = document.getElementById('chat-messages');
+      const myMsg = document.createElement('div');
+      myMsg.className = 'flex flex-col items-end';
+      myMsg.innerHTML = `
+        <span class="text-[11px] text-[var(--text-muted)] mb-1">سىز</span>
+        <div class="px-4 py-2.5 rounded-2xl rounded-tl-sm bg-sky-500 text-white max-w-[85%]"></div>
+      `;
+      myMsg.querySelector('div').textContent = text;
+      box.appendChild(myMsg);
+      input.value = '';
+      box.scrollTop = box.scrollHeight;
+
+      setTimeout(() => {
+        const reply = document.createElement('div');
+        reply.className = 'flex flex-col items-start';
+        reply.innerHTML = `
+          <span class="text-[11px] text-[var(--text-muted)] mb-1">دىلدار (يەرلىك Wi-Fi)</span>
+          <div class="px-4 py-2.5 rounded-2xl rounded-tr-sm bg-[var(--bg-card)] border border-[var(--border-subtle)] max-w-[85%]"></div>
+        `;
+        reply.querySelector('div').textContent = peerReplies[replyIndex % peerReplies.length];
+        replyIndex++;
+        box.appendChild(reply);
+        box.scrollTop = box.scrollHeight;
+      }, 650);
+    }
+
+    // 9. Clipboard Copy Helper (iFrame-safe) & Toast
+    function copyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('كۆچۈرۈلدى ✓');
+      } catch (err) {
+        showToast('كۆچۈرۈش مەغلۇپ بولدى');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    // 10. Non-blocking Download Notification (lets native APK download start immediately)
+    function notifyDownload() {
+      showToast('ئۇچقۇر (v1.3.1) چۈشۈرۈلۈۋاتىدۇ...');
+    }
+  </script>
+</body>
+</html>
