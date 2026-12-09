@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">ئۇچقۇر</string>
+    <string name="app_tagline">UyghurAI — تورسىز يۇقىرى سۈرئەتلىك ھۆججەت ئالماشتۇرۇش</string>
+    <string name="uyghurai_brand">UyghurAI گۇرۇپپىسى</string>
+    <string name="uyghurai_footer">UyghurAI • شەرقىي تۈركىستانلىقلار ئۈچۈن پاكىز ۋە %100 تورسىز قۇرال • v1.2.0</string>
+    <string name="wisdom_quote">«بىلىم بىلەن ئۇلۇغلۇققا يېتەر كىشى» — يۈسۈپ خاس ھاجىپ (قۇتادغۇبىلىك)</string>
+
+    <!-- Navigation -->
+    <string name="nav_transfer">يوللاش</string>
+    <string name="nav_group">گۇرۇپپا ۋە پاراڭ</string>
+    <string name="nav_clone">تېلېفون كۆچۈرۈش</string>
+    <string name="nav_share_app">QR ھەمبەھىر</string>
+    <string name="nav_settings">تەڭشەك</string>
+
+    <!-- Transfer / Home -->
+    <string name="action_send_title">يوللاش</string>
+    <string name="action_send_subtitle">ھۆججەت، رەسىم ۋە ئەپ ئەۋەتىش</string>
+    <string name="action_receive_title">قوبۇل قىلىش</string>
+    <string name="action_receive_subtitle">باشقا ئۈسكۈنىدىن قوبۇللاش</string>
+    <string name="searching_send_title">قوبۇل قىلغۇچى ئۈسكۈنىلەر ئىزدەلمەكتە…</string>
+    <string name="searching_receive_title">يوللىغۇچى ئۈسكۈنىلەر ئىزدەلمەكتە…</string>
+    <string name="stop_searching">ئىزدەشنى توختىتىش</string>
+    <string name="server_running">يەرلىك مۇلازىمېتىر ئوچۇق</string>
+    <string name="server_stopped">يەرلىك مۇلازىمېتىر تاقاق</string>
+    <string name="offline_zero_data">0 ئېقىم • %100 تورسىز</string>
+    <string name="start_hotspot">قىزىق نۇقتا قۇرۇش</string>
+    <string name="stop_hotspot">قىزىق نۇقتىنى تاقاش</string>
+    <string name="send_photos">رەسىم ۋە فىلىم</string>
+    <string name="send_audio">ئاۋازلىق ھۆججەت</string>
+    <string name="send_files">ھۆججەت تاللاش</string>
+    <string name="send_apps">ئەپ يوللاش</string>
+    <string name="shake_to_connect">ئۇلىنىش ئۈچۈن تېلېفوننى سىلكىڭ</string>
+    <string name="shake_detected">سىلكىش بايقالدى! ئەتراپتىكى ئۈسكۈنىلەر ئىزدەلمەكتە…</string>
+    <string name="nearby_peers">ئەتراپتىكى ئۈسكۈنىلەر</string>
+    <string name="scan_peers">قايتا ئىزدەش</string>
+    <string name="cross_platform_hint">iOS، Windows ۋە macOS تىن تور كۆرگۈچتە ئېچىڭ</string>
+    <string name="copy_address">ئادرېسنى كۆچۈرۈش</string>
+    <string name="address_copied">يەرلىك ئادرېس كۆچۈرۈلدى</string>
+    <string name="transfer_history">يوللاش تارىخى</string>
+    <string name="empty_history">تېخى ھۆججەت يوللانمىدى. يۇقىرىدىكى كۇنۇپكىلاردىن رەسىم ياكى ھۆججەت تاللاپ باشلاڭ.</string>
+    <string name="connect_manual">قولدا ئادرېس كىرگۈزۈپ ئۇلىنىش</string>
+
+    <!-- Group & Chat -->
+    <string name="group_title">گۇرۇپپا ھەمبەھىرلەش ۋە پاراڭ</string>
+    <string name="group_name_label">گۇرۇپپا نامى</string>
+    <string name="chat_input_hint">تورسىز پاراڭ يېزىڭ…</string>
+    <string name="send_message">يوللاش</string>
+    <string name="empty_chat">بۇ گۇرۇپپىدا تېخى پاراڭ يوق. بىرىنچى ئۇچۇرنى يوللاپ باشلاڭ!</string>
+
+    <!-- Phone Clone -->
+    <string name="clone_title">تېلېفون كۆچۈرۈش</string>
+    <string name="clone_subtitle">كونا تېلېفوندىن يېڭى تېلېفونغا بىر كۇنۇپكا بىلەن كۆچۈرۈڭ</string>
+    <string name="clone_old_phone">بۇ كونا تېلېفون (يوللىغۇچى)</string>
+    <string name="clone_new_phone">بۇ يېڭى تېلېفون (قوبۇللىغۇچى)</string>
+    <string name="clone_contacts">ئالاقىداشلار (vCard)</string>
+    <string name="clone_media">رەسىم ۋە فىلىملەر</string>
+    <string name="clone_docs">ھۆججەتلەر</string>
+    <string name="clone_apps">قاچىلانغان ئەپلەر (APK)</string>
+    <string name="clone_prepare_btn">كۆچۈرۈش بوغچىسى تەييارلاش</string>
+
+    <!-- Share App via QR -->
+    <string name="share_app_title">ئەپنى 0 ئېقىم بىلەن ھەمبەھىرلەش</string>
+    <string name="share_app_desc">تېلېفونىدا «ئۇچقۇر» يوق دوستىڭىز Wi-Fi قىزىق نۇقتىڭىزغا ئۇلىنىپ، تۆۋەندىكى QR كودنى سىكانىرلىسىلا ئەپنى بىۋاسىتە چۈشۈرەلەيدۇ.</string>
+    <string name="apk_sha256_label">APK تەكشۈرۈش قىممىتى (SHA-256)</string>
+
+    <!-- Settings & Sovereignty -->
+    <string name="settings_title">تەڭشەك ۋە مەخپىيەتلىك</string>
+    <string name="device_name_label">ئۈسكۈنە نامى</string>
+    <string name="dark_mode_label">كېچىلىك كۆرۈنۈش (Dark Mode)</string>
+    <string name="shake_enabled_label">سىلكىپ ئۇلىنىش سېنزورى</string>
+    <string name="export_json">تارىخنى JSON چىقىرىش</string>
+    <string name="export_markdown">تارىخنى Markdown چىقىرىش</string>
+    <string name="import_json">JSON دىن ئەسلىگە كەلتۈرۈش</string>
+    <string name="clean_wipe">بارلىق سانلىق مەلۇماتنى پاكىز ئۆچۈرۈش</string>
+    <string name="about_title">«ئۇچقۇر» ۋە UyghurAI ھەققىدە</string>
+    <string name="view_logs">يەرلىك خاتىرىلەر (logs/)</string>
+</resources>

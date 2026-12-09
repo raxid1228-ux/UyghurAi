@@ -1,0 +1,6 @@
+{
+  "name": "ئۇچقۇر",
+  "description": "UyghurAI — تورسىز، ھەقسىز، يۇقىرى سۈرئەتلىك ھۆججەت يوللاش، گۇرۇپپا پاراڭلىشىش ۋە تېلېفون كۆچۈرۈش قۇرالى",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
