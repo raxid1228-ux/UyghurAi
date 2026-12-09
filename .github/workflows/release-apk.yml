@@ -68,11 +68,14 @@ jobs:
           VERSION_NAME=$(jq -r '.latestVersionName // "1.2.0"' version.json)
           TAG="v${VERSION_NAME}"
           APK_NAME="Uchqur-${TAG}.apk"
+          LATEST_APK_NAME="uchqur-latest.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "${APK_NAME}"
+          cp app/build/outputs/apk/debug/app-debug.apk "${LATEST_APK_NAME}"
           SHA256=$(sha256sum "${APK_NAME}" | awk '{print $1}')
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "latest_apk_name=${LATEST_APK_NAME}" >> "$GITHUB_OUTPUT"
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           {
             jq -r '.releaseNotesUg // "يېڭى نەشرىگە يېڭىلاڭ"' version.json
@@ -85,17 +88,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
-          VERSION_NAME="${{ steps.meta.outputs.version_name }}"
           APK_NAME="${{ steps.meta.outputs.apk_name }}"
+          LATEST_APK_NAME="${{ steps.meta.outputs.latest_apk_name }}"
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${APK_NAME}" --clobber
+            gh release upload "${TAG}" "${APK_NAME}" "${LATEST_APK_NAME}" --clobber
             gh release edit "${TAG}" \
               --title "ئۇچقۇر (Uchqur) ${TAG}" \
               --notes-file release_notes.md \
               --latest
           else
-            gh release create "${TAG}" "${APK_NAME}" \
+            gh release create "${TAG}" "${APK_NAME}" "${LATEST_APK_NAME}" \
               --title "ئۇچقۇر (Uchqur) ${TAG}" \
               --notes-file release_notes.md \
               --latest
