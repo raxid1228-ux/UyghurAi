@@ -2,7 +2,7 @@
     <string name="app_name">ئۇچقۇر</string>
     <string name="app_tagline">UyghurAI — تورسىز يۇقىرى سۈرئەتلىك ھۆججەت ئالماشتۇرۇش</string>
     <string name="uyghurai_brand">UyghurAI گۇرۇپپىسى</string>
-    <string name="uyghurai_footer">UyghurAI • شەرقىي تۈركىستانلىقلار ئۈچۈن پاكىز ۋە %100 تورسىز قۇرال • v1.2.1</string>
+    <string name="uyghurai_footer">UyghurAI • شەرقىي تۈركىستانلىقلار ئۈچۈن پاكىز ۋە %100 تورسىز قۇرال • v1.3.0</string>
     <string name="wisdom_quote">«بىلىم بىلەن ئۇلۇغلۇققا يېتەر كىشى» — يۈسۈپ خاس ھاجىپ (قۇتادغۇبىلىك)</string>
 
     <!-- Navigation -->

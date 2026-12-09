@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.uchqur.xktmvr"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
-    versionName = "1.2.1"
+    versionCode = 5
+    versionName = "1.3.0"
     buildConfigField(
       "String",
       "UPDATE_MANIFEST_URL",

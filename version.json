@@ -1,11 +1,11 @@
 {
   "app": "ئۇچقۇر (Uchqur)",
   "organization": "UyghurAI",
-  "latestVersionCode": 4,
-  "latestVersionName": "1.2.1",
+  "latestVersionCode": 5,
+  "latestVersionName": "1.3.0",
   "minSupportedVersionCode": 1,
   "forceUpdate": false,
-  "releaseNotesUg": "• يېڭىلاشنى باسقاندا تور كۆرگۈچكە ئاتلىماي ئەپ ئىچىدىلا 1%–100% چۈشۈپ بىۋاسىتە قاچىلىنىدۇ\n• قوبۇل قىلىنغان ھۆججەتلەر ئاستىغا بىۋاسىتە «ئېچىش» كۇنۇپكىسى سەپلەندى\n• ئەپ يوللاش كۆزنىكى 3×3 تىزىلىش ۋە «ئاۋازلىق ھۆججەت» تېز يوللاش قوشۇلدى",
+  "releaseNotesUg": "• تېز تاللاش كۇنۇپكىلىرى (رەسىم، ئاۋاز، ھۆججەت، ئەپ) بىر قاتارغا چىرايلىق تىزىلدى\n• ئۈسكۈنىلەر ئۇلانغاندا «ئۇلاندى ✓» جانلىق ھالەت كۆرسەتكۈچى قوشۇلدى\n• تورسىز گۇرۇپپا پاراڭىغا ئاۋازلىق سۆزلىشىش قوشۇلدى\n• تەڭشەك بېتىگە «يېڭىلاشنى تەكشۈرۈش» كۇنۇپكىسى قوشۇلدى",
   "downloadUrl": "https://github.com/raxid1228-ux/UyghurAi/releases/latest/download/uchqur-latest.apk",
   "sha256": ""
 }

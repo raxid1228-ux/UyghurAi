@@ -25,11 +25,13 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -186,6 +188,68 @@ fun SettingsScreen(
                             onCheckedChange = { viewModel.setShakeToConnect(it) },
                             modifier = Modifier.testTag("shake_sensor_switch")
                         )
+                    }
+                }
+            }
+
+            // App Version & In-App Update Check (clean one-tap button, no manual URL field)
+            item {
+                ModernCard(contentPadding = 18.dp) {
+                    SettingsCardHeader(
+                        icon = Icons.Filled.SystemUpdate,
+                        accent = UyghurSkyBlue,
+                        title = "ئەپ نەشرى ۋە يېڭىلاش"
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "ھازىرقى نەشرى",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(99.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                        ) {
+                            Text(
+                                text = "v${BuildConfig.VERSION_NAME}",
+                                fontFamily = TechMonoFont,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "يېڭى نەشىر چىققان بولسا ئەپ ئىچىدىلا بىۋاسىتە چۈشۈرۈپ يېڭىلىيالايسىز.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { viewModel.checkRemoteUpdate(silent = false) },
+                        enabled = !uiState.checkingUpdate,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("settings_check_update_button")
+                    ) {
+                        if (uiState.checkingUpdate) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("تەكشۈرۈلۈۋاتىدۇ…")
+                        } else {
+                            Icon(Icons.Filled.SystemUpdate, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("يېڭىلاشنى تەكشۈرۈش")
+                        }
                     }
                 }
             }

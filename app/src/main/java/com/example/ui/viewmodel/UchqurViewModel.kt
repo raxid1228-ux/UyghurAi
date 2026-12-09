@@ -21,6 +21,7 @@ import com.example.device.ChecksumUtil
 import com.example.device.InstalledAppInfo
 import com.example.device.PhoneCloneManager
 import com.example.device.ReceivedFileStorage
+import com.example.device.VoiceMessageCodec
 import com.example.network.DiscoveredPeer
 import com.example.network.HotspotController
 import com.example.network.HotspotInfo
@@ -184,6 +185,7 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
 
     private var activeSearchJob: Job? = null
     private var dismissedVersionCode: Int = 0
+    private var manuallyDisconnectedPeer: Boolean = false
 
     val discoveredPeers: StateFlow<List<DiscoveredPeer>> = discoveryService.peers
 
@@ -197,6 +199,23 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
     private fun observeLanPeerVersions() {
         viewModelScope.launch {
             discoveredPeers.collect { peerList ->
+                // Keep live connected peer indicator in sync when devices discover/leave each other
+                val currentSelected = _uiState.value.selectedPeerId
+                val stillPresent = currentSelected != null && peerList.any { it.id == currentSelected }
+                if (peerList.isEmpty()) {
+                    manuallyDisconnectedPeer = false
+                    if (currentSelected != null) {
+                        _uiState.update { it.copy(selectedPeerId = null) }
+                    }
+                } else if (!stillPresent) {
+                    if (!manuallyDisconnectedPeer) {
+                        val firstPeer = peerList.first()
+                        _uiState.update { it.copy(selectedPeerId = firstPeer.id) }
+                    } else if (currentSelected != null) {
+                        _uiState.update { it.copy(selectedPeerId = null) }
+                    }
+                }
+
                 val newerPeer = peerList.firstOrNull { peer ->
                     peer.versionCode > dismissedVersionCode &&
                         VersionControlManager.isNewerVersion(peer.versionCode, peer.versionName)
@@ -336,7 +355,20 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectPeer(peerId: String?) {
+        manuallyDisconnectedPeer = (peerId == null)
         _uiState.update { it.copy(selectedPeerId = peerId) }
+        if (peerId != null) {
+            val peerName = discoveredPeers.value.firstOrNull { it.id == peerId }?.deviceName
+            if (!peerName.isNullOrBlank()) {
+                showStatus("«$peerName» ئۈسكۈنىسىگە ئۇلاندى ✓")
+            }
+        }
+    }
+
+    fun disconnectSelectedPeer() {
+        manuallyDisconnectedPeer = true
+        _uiState.update { it.copy(selectedPeerId = null) }
+        showStatus("ئۈسكۈنە ئۇلىنىشى ئۈزۈلدى")
     }
 
     fun connectManualPeer(rawAddress: String) {
@@ -369,6 +401,7 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
                     peerVersionName = info.versionName,
                     peerApkSha256 = info.apkSha256
                 )
+                manuallyDisconnectedPeer = false
                 _uiState.update {
                     it.copy(
                         selectedPeerId = "$host:$port",
@@ -653,6 +686,39 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun sendVoiceMessage(audioFile: File, durationSec: Int) {
+        if (!audioFile.exists() || audioFile.length() <= 0L) return
+        viewModelScope.launch {
+            val currentSettings = settings.value
+            val now = System.currentTimeMillis()
+            val safeDuration = durationSec.coerceIn(1, 3600)
+            val encoded = VoiceMessageCodec.encode(safeDuration, audioFile.absolutePath)
+            repository.insertChatMessage(
+                ChatMessageEntity(
+                    roomName = currentSettings.groupRoomName,
+                    senderName = currentSettings.deviceName,
+                    senderIp = _uiState.value.localIp,
+                    content = encoded,
+                    isMine = true,
+                    timestampMs = now
+                )
+            )
+            httpServer.appendLocalChat(currentSettings.deviceName, encoded, now)
+            discoveredPeers.value.forEach { peer ->
+                launch(Dispatchers.IO) {
+                    TransferClient.sendVoiceMessage(
+                        host = peer.ipAddress,
+                        port = peer.httpPort,
+                        senderName = currentSettings.deviceName,
+                        durationSec = safeDuration,
+                        audioFile = audioFile
+                    )
+                }
+            }
+            logger.info("VoiceChat", "ئاۋازلىق ئۇچۇر يوللاندى (${safeDuration}s)")
+        }
+    }
+
     fun updateDeviceName(name: String) {
         viewModelScope.launch {
             repository.updateDeviceName(name)
@@ -693,12 +759,15 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
     fun checkRemoteUpdate(customUrl: String? = null, silent: Boolean = false) {
         val url = (customUrl?.takeIf { it.isNotBlank() } ?: VersionControlManager.OFFICIAL_MANIFEST_URL).trim()
         if (url.isEmpty()) return
+        if (!silent) {
+            dismissedVersionCode = 0
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(checkingUpdate = true) }
             val result = VersionControlManager.fetchRemoteManifest(url)
             _uiState.update { it.copy(checkingUpdate = false) }
             result.onSuccess { prompt ->
-                if (prompt != null && prompt.latestVersionCode > dismissedVersionCode) {
+                if (prompt != null && (!silent || prompt.latestVersionCode > dismissedVersionCode)) {
                     _uiState.update { it.copy(updatePrompt = prompt) }
                     logger.info("VersionControl", "يېڭى نەشىر تېپىلدى: v${prompt.latestVersionName}")
                 } else if (!silent) {

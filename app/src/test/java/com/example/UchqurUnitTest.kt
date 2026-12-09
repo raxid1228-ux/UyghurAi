@@ -282,4 +282,19 @@ class UchqurUnitTest {
             )
         )
     }
+
+    @Test
+    fun `TC-U13 VoiceMessageCodec encodes parses and formats offline voice messages`() {
+        val encoded = com.example.device.VoiceMessageCodec.encode(12, "/data/user/0/app/files/voice/clip.m4a")
+        assertTrue(com.example.device.VoiceMessageCodec.isVoiceMessage(encoded))
+        val parsed = com.example.device.VoiceMessageCodec.parse(encoded)
+        assertTrue(parsed != null)
+        assertEquals(12, parsed?.durationSec)
+        assertEquals("/data/user/0/app/files/voice/clip.m4a", parsed?.filePath)
+
+        assertFalse(com.example.device.VoiceMessageCodec.isVoiceMessage("ئەسسالامۇئەلەيكۇم"))
+        assertEquals(null, com.example.device.VoiceMessageCodec.parse("ئەسسالامۇئەلەيكۇم"))
+        assertEquals("0:07", com.example.device.VoiceMessageCodec.formatDuration(7))
+        assertEquals("1:25", com.example.device.VoiceMessageCodec.formatDuration(85))
+    }
 }

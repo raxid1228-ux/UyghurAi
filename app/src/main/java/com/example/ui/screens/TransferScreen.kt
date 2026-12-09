@@ -9,6 +9,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +55,7 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
@@ -80,6 +87,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -203,6 +211,25 @@ fun TransferScreen(
                 )
             }
 
+            // Live Connected Device Status Banner (clearly visible whenever paired with a peer)
+            item {
+                val connectedPeer = remember(peers, uiState.selectedPeerId) {
+                    peers.firstOrNull { it.id == uiState.selectedPeerId }
+                }
+                AnimatedVisibility(
+                    visible = connectedPeer != null,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    if (connectedPeer != null) {
+                        ConnectedPeerBanner(
+                            peer = connectedPeer,
+                            onDisconnect = { viewModel.disconnectSelectedPeer() }
+                        )
+                    }
+                }
+            }
+
             // Active Radar Searching Mode (automatically opens after tapping Send or Receive)
             item {
                 AnimatedVisibility(
@@ -286,64 +313,55 @@ fun TransferScreen(
                 }
             }
 
-            // Quick File / Photo / Audio / App 2x2 Bento Tiles
+            // Quick File / Photo / Audio / App Single-Row 4 Compact Buttons
             item {
                 SectionHeading(title = "تېز تاللاپ يوللاش")
                 Spacer(modifier = Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        QuickActionTile(
-                            title = stringResource(R.string.send_photos),
-                            subtitle = "رەسىم • سىن",
-                            icon = Icons.Filled.PhotoLibrary,
-                            accent = UyghurSkyBlue,
-                            testTag = "send_photos_button",
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                                )
-                            }
-                        )
-                        QuickActionTile(
-                            title = stringResource(R.string.send_audio),
-                            subtitle = "ناخشا • ئۈن",
-                            icon = Icons.Filled.AudioFile,
-                            accent = EmeraldOffline,
-                            testTag = "send_audio_button",
-                            modifier = Modifier.weight(1f),
-                            onClick = { filePicker.launch(arrayOf("audio/*")) }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        QuickActionTile(
-                            title = stringResource(R.string.send_files),
-                            subtitle = "فىلىم • ھۆججەت",
-                            icon = Icons.Filled.FolderOpen,
-                            accent = AtlasGold,
-                            testTag = "send_files_button",
-                            modifier = Modifier.weight(1f),
-                            onClick = { filePicker.launch(arrayOf("*/*")) }
-                        )
-                        QuickActionTile(
-                            title = stringResource(R.string.send_apps),
-                            subtitle = "APK يوللاش",
-                            icon = Icons.Filled.Apps,
-                            accent = AtlasCrimson,
-                            testTag = "send_apps_button",
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                viewModel.refreshInstalledApps()
-                                showAppPickerDialog = true
-                            }
-                        )
-                    }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("quick_pick_single_row"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    QuickActionTile(
+                        title = "رەسىم",
+                        icon = Icons.Filled.PhotoLibrary,
+                        accent = UyghurSkyBlue,
+                        testTag = "send_photos_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                            )
+                        }
+                    )
+                    QuickActionTile(
+                        title = "ئاۋاز",
+                        icon = Icons.Filled.AudioFile,
+                        accent = EmeraldOffline,
+                        testTag = "send_audio_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = { filePicker.launch(arrayOf("audio/*")) }
+                    )
+                    QuickActionTile(
+                        title = "ھۆججەت",
+                        icon = Icons.Filled.FolderOpen,
+                        accent = AtlasGold,
+                        testTag = "send_files_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = { filePicker.launch(arrayOf("*/*")) }
+                    )
+                    QuickActionTile(
+                        title = "ئەپ",
+                        icon = Icons.Filled.Apps,
+                        accent = AtlasCrimson,
+                        testTag = "send_apps_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.refreshInstalledApps()
+                            showAppPickerDialog = true
+                        }
+                    )
                 }
             }
 
@@ -875,59 +893,53 @@ fun SearchingRadarCard(
             }
 
             if (isSend) {
-                Column(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FilledTonalButton(
+                        onClick = onPickPhotos,
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("radar_pick_photos_button")
                     ) {
-                        FilledTonalButton(
-                            onClick = onPickPhotos,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .testTag("radar_pick_photos_button")
-                        ) {
-                            Text("رەسىم")
-                        }
-                        FilledTonalButton(
-                            onClick = onPickAudio,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .testTag("radar_pick_audio_button")
-                        ) {
-                            Text("ئاۋاز")
-                        }
+                        Text("رەسىم", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FilledTonalButton(
+                        onClick = onPickAudio,
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("radar_pick_audio_button")
                     ) {
-                        FilledTonalButton(
-                            onClick = onPickFiles,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .testTag("radar_pick_files_button")
-                        ) {
-                            Text("ھۆججەت")
-                        }
-                        FilledTonalButton(
-                            onClick = onPickApps,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .testTag("radar_pick_apps_button")
-                        ) {
-                            Text("ئەپ")
-                        }
+                        Text("ئاۋاز", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalButton(
+                        onClick = onPickFiles,
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("radar_pick_files_button")
+                    ) {
+                        Text("ھۆججەت", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalButton(
+                        onClick = onPickApps,
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("radar_pick_apps_button")
+                    ) {
+                        Text("ئەپ", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else {
@@ -1151,9 +1163,126 @@ private fun LocalPortalCard(
 }
 
 @Composable
+private fun ConnectedPeerBanner(
+    peer: DiscoveredPeer,
+    onDisconnect: () -> Unit
+) {
+    val pulseTransition = rememberInfiniteTransition(label = "connected_dot_pulse")
+    val dotAlpha by pulseTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dot_alpha"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = EmeraldOffline.copy(alpha = 0.13f),
+        border = BorderStroke(1.5.dp, EmeraldOffline.copy(alpha = 0.65f)),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("connected_peer_banner")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(EmeraldOffline.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = "ئۇلاندى",
+                        tint = EmeraldOffline,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .alpha(dotAlpha)
+                                .clip(CircleShape)
+                                .background(EmeraldOffline)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(99.dp),
+                            color = EmeraldOffline
+                        ) {
+                            Text(
+                                text = "ئۇلاندى ✓",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Text(
+                            text = peer.deviceName,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = "${peer.ipAddress}:${peer.httpPort} • ھۆججەت يوللاشقا تەييار",
+                        fontFamily = TechMonoFont,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            OutlinedButton(
+                onClick = onDisconnect,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, EmeraldOffline.copy(alpha = 0.55f)),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("disconnect_peer_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LinkOff,
+                    contentDescription = "ئۈزۈش",
+                    tint = EmeraldOffline,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "ئۈزۈش",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = EmeraldOffline
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun QuickActionTile(
     title: String,
-    subtitle: String,
     icon: ImageVector,
     accent: Color,
     testTag: String,
@@ -1162,11 +1291,11 @@ private fun QuickActionTile(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 2.dp,
         shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         modifier = modifier
             .minimumInteractiveComponentSize()
             .testTag(testTag)
@@ -1174,14 +1303,14 @@ private fun QuickActionTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 14.dp),
+                .padding(horizontal = 4.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -1189,21 +1318,15 @@ private fun QuickActionTile(
                     imageVector = icon,
                     contentDescription = title,
                     tint = accent,
-                    modifier = Modifier.size(25.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -1215,11 +1338,11 @@ private fun PeerChipCard(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val borderColor = if (selected) EmeraldOffline else MaterialTheme.colorScheme.outline
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        color = if (selected) EmeraldOffline.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
         shadowElevation = if (selected) 4.dp else 1.dp,
         border = BorderStroke(if (selected) 1.8.dp else 1.dp, borderColor),
         modifier = Modifier.minimumInteractiveComponentSize()
@@ -1228,7 +1351,33 @@ private fun PeerChipCard(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(text = peer.deviceName, style = MaterialTheme.typography.labelLarge)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(EmeraldOffline)
+                    )
+                }
+                Text(text = peer.deviceName, style = MaterialTheme.typography.labelLarge)
+                if (selected) {
+                    Surface(
+                        shape = RoundedCornerShape(99.dp),
+                        color = EmeraldOffline
+                    ) {
+                        Text(
+                            text = "ئۇلاندى ✓",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            }
             Text(
                 text = "${peer.ipAddress}:${peer.httpPort}",
                 fontFamily = TechMonoFont,

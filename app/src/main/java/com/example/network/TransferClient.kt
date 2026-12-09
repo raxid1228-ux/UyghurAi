@@ -147,4 +147,42 @@ object TransferClient {
             }
         }
     }
+
+    suspend fun sendVoiceMessage(
+        host: String,
+        port: Int,
+        senderName: String,
+        durationSec: Int,
+        audioFile: java.io.File
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(LocalNetworkUtils.isPrivateLanHost(host)) {
+                "پەقەت يەرلىك تور ئادرېسىغا ئاۋازلىق ئۇچۇر يوللاشقا بولىدۇ"
+            }
+            require(audioFile.exists() && audioFile.length() > 0L) {
+                "ئاۋازلىق ھۆججەت تېپىلمىدى"
+            }
+            val conn = (URL("http://$host:$port/api/voice").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6_000
+                readTimeout = 15_000
+                requestMethod = "POST"
+                doOutput = true
+                setFixedLengthStreamingMode(audioFile.length())
+                setRequestProperty("Content-Type", "audio/mp4")
+                setRequestProperty("X-Sender-Name", URLEncoder.encode(senderName.take(40), "UTF-8"))
+                setRequestProperty("X-Duration-Sec", durationSec.coerceIn(1, 3600).toString())
+            }
+            try {
+                audioFile.inputStream().buffered(32 * 1024).use { src ->
+                    conn.outputStream.buffered(32 * 1024).use { out ->
+                        src.copyTo(out, 32 * 1024)
+                        out.flush()
+                    }
+                }
+                check(conn.responseCode in 200..299) { "ئاۋازلىق ئۇچۇر يوللانمىدى (${conn.responseCode})" }
+            } finally {
+                conn.disconnect()
+            }
+        }
+    }
 }

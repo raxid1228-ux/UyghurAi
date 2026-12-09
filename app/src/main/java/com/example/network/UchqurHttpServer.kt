@@ -3,6 +3,7 @@ package com.example.network
 import com.example.BuildConfig
 import com.example.data.local.LocalLogger
 import com.example.device.ChecksumUtil
+import com.example.device.VoiceMessageCodec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -290,6 +291,10 @@ class UchqurHttpServer(
                     }
                 }
 
+                method == "POST" && rawPath == "/api/voice" -> {
+                    handleVoiceUpload(input, output, headers, peerIp)
+                }
+
                 else -> {
                     writeTextResponse(output, 404, "Not Found", "text/plain; charset=utf-8", "بەت تېپىلمىدى")
                 }
@@ -364,6 +369,54 @@ class UchqurHttpServer(
             put("sha256", sha256)
         }.toString()
         writeTextResponse(output, 200, "OK", "application/json; charset=utf-8", resp)
+    }
+
+    private fun handleVoiceUpload(
+        input: InputStream,
+        output: OutputStream,
+        headers: Map<String, String>,
+        peerIp: String
+    ) {
+        val contentLength = headers["content-length"]?.toLongOrNull() ?: -1L
+        val maxVoiceBytes = 10L * 1024L * 1024L
+        if (contentLength <= 0L || contentLength > maxVoiceBytes) {
+            writeTextResponse(output, 400, "Bad Request", "application/json; charset=utf-8", """{"ok":false,"error":"invalid_size"}""")
+            return
+        }
+        val senderName = decodeUrl(headers["x-sender-name"] ?: "ئۈسكۈنە").trim().take(40).ifBlank { "ئۈسكۈنە" }
+        val durationSec = headers["x-duration-sec"]?.toIntOrNull()?.coerceIn(1, 3600) ?: 1
+
+        val voiceDir = File(receiveDir.parentFile ?: receiveDir, "voice").apply { mkdirs() }
+        val safeName = "voice_${System.currentTimeMillis()}_${peerIp.hashCode().toUInt()}.m4a"
+        val targetFile = ChecksumUtil.resolveSafeChild(voiceDir, safeName)
+
+        val buffer = ByteArray(32 * 1024)
+        var remaining = contentLength
+        var written = 0L
+        targetFile.outputStream().buffered(32 * 1024).use { fileOut ->
+            while (remaining > 0L) {
+                val toRead = minOf(buffer.size.toLong(), remaining).toInt()
+                val read = input.read(buffer, 0, toRead)
+                if (read == -1) break
+                fileOut.write(buffer, 0, read)
+                remaining -= read
+                written += read
+            }
+        }
+
+        if (written <= 0L) {
+            runCatching { targetFile.delete() }
+            writeTextResponse(output, 400, "Bad Request", "application/json; charset=utf-8", """{"ok":false}""")
+            return
+        }
+
+        val encodedVoice = VoiceMessageCodec.encode(durationSec, targetFile.absolutePath)
+        val event = IncomingChatEvent(senderName, peerIp, encodedVoice, System.currentTimeMillis())
+        chatFeed.add(event)
+        if (chatFeed.size > 200) chatFeed.removeAt(0)
+        onChatReceived(event)
+        logger.info("HttpServer", "ئاۋازلىق ئۇچۇر قوبۇل قىلىندى: $senderName (${durationSec}s)")
+        writeTextResponse(output, 200, "OK", "application/json; charset=utf-8", """{"ok":true}""")
     }
 
     private fun streamFileResponse(
