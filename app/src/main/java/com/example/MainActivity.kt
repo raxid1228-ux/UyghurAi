@@ -270,7 +270,16 @@ fun UchqurApp(viewModel: UchqurViewModel) {
                                     )
 
                                     UchqurDestination.SHARE_QR -> ShareAppQrScreen(
-                                        uiState = uiState
+                                        uiState = uiState,
+                                        onToggleHotspot = {
+                                            if (uiState.hotspotInfo.isActive) {
+                                                viewModel.stopLocalHotspot()
+                                            } else {
+                                                viewModel.startLocalHotspot()
+                                            }
+                                        },
+                                        onRefreshNetwork = { silent -> viewModel.refreshNetworkAddress(silent = silent) },
+                                        onShareApkViaSystem = { viewModel.shareOwnApkViaSystemSheet() }
                                     )
 
                                     UchqurDestination.SETTINGS -> SettingsScreen(
@@ -619,6 +628,12 @@ fun UpdatePromptDialog(
                                     text = "تەڭشەكتىن «بۇ مەنبەدىن ئەپ قاچىلاش» رۇخسىتىنى ياقىپ قايتىپ كېلىپ، تۆۋەندىكى «ھازىر قاچىلاش» نى بېسىڭ.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.secondary
+                                )
+                            } else if (downloadState.isCompleted) {
+                                Text(
+                                    text = "ھۆججەت Download/Uchkur/Apps غا ساقلاندى. ئەگەر كونا نۇسخا بىلەن توقۇنۇش چىقسا، كونا ئەپنى بىر قېتىم ئۆچۈرۈپ شۇ يەردىن قاچىلاڭ.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }

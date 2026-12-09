@@ -649,7 +649,7 @@ fun UyghurQrCodeCard(
                             .fillMaxSize()
                             .aspectRatio(1f)
                     ) {
-                        val quietModules = 2
+                        val quietModules = 4
                         val totalModules = matrix.size + quietModules * 2
                         val cell = size.minDimension / totalModules.toFloat()
                         drawRect(color = Color.White)
@@ -657,7 +657,7 @@ fun UyghurQrCodeCard(
                             for (x in 0 until matrix.size) {
                                 if (matrix.get(x, y)) {
                                     drawRect(
-                                        color = UyghurDeepLapis,
+                                        color = Color.Black,
                                         topLeft = Offset((x + quietModules) * cell, (y + quietModules) * cell),
                                         size = Size(cell + 0.5f, cell + 0.5f)
                                     )

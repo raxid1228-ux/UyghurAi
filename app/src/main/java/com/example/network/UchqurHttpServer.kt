@@ -140,7 +140,7 @@ class UchqurHttpServer(
 
     private fun handleClient(socket: Socket) {
         socket.use { sock ->
-            sock.soTimeout = 30_000
+            sock.soTimeout = 120_000
             val input = BufferedInputStream(sock.getInputStream(), 64 * 1024)
             val output = BufferedOutputStream(sock.getOutputStream(), 64 * 1024)
             val peerIp = sock.inetAddress?.hostAddress ?: "127.0.0.1"
@@ -168,8 +168,10 @@ class UchqurHttpServer(
                 return
             }
 
+            val isGetOrHead = method == "GET" || method == "HEAD"
+
             when {
-                method == "GET" && (rawPath == "/" || rawPath == "/index.html") -> {
+                isGetOrHead && (rawPath == "/" || rawPath == "/index.html") -> {
                     val apkInfo = apkProvider()
                     val apkSize = apkInfo?.first?.length()?.let { ChecksumUtil.formatBytes(it) } ?: "تەييار"
                     val apkHash = apkInfo?.second ?: ""
@@ -179,7 +181,20 @@ class UchqurHttpServer(
                         apkSizeLabel = apkSize,
                         apkSha256 = apkHash
                     )
-                    writeTextResponse(output, 200, "OK", "text/html; charset=utf-8", html)
+                    writeTextResponse(output, 200, "OK", "text/html; charset=utf-8", html, headOnly = method == "HEAD")
+                }
+
+                isGetOrHead && rawPath == "/install" -> {
+                    val apkInfo = apkProvider()
+                    val apkSize = apkInfo?.first?.length()?.let { ChecksumUtil.formatBytes(it) } ?: "تەييار"
+                    val apkHash = apkInfo?.second ?: ""
+                    val html = EmbeddedWebPortal.renderApkInstallHtml(
+                        deviceName = deviceNameProvider(),
+                        versionName = BuildConfig.VERSION_NAME,
+                        apkSizeLabel = apkSize,
+                        apkSha256 = apkHash
+                    )
+                    writeTextResponse(output, 200, "OK", "text/html; charset=utf-8", html, headOnly = method == "HEAD")
                 }
 
                 method == "GET" && rawPath == "/api/info" -> {
@@ -212,11 +227,21 @@ class UchqurHttpServer(
                     writeTextResponse(output, 200, "OK", "application/json; charset=utf-8", payload)
                 }
 
-                method == "GET" && rawPath.startsWith("/api/files/") -> {
+                isGetOrHead && rawPath.startsWith("/api/files/") -> {
                     val id = decodeUrl(rawPath.removePrefix("/api/files/"))
                     val item = sharedFiles[id]
                     if (item == null) {
                         writeTextResponse(output, 404, "Not Found", "text/plain; charset=utf-8", "ھۆججەت تېپىلمىدى")
+                        return
+                    }
+                    if (method == "HEAD") {
+                        writeFileHeadResponse(
+                            output = output,
+                            fileName = item.name,
+                            mimeType = item.mimeType,
+                            contentLength = item.sizeBytes,
+                            sha256 = item.sha256
+                        )
                         return
                     }
                     val stream = item.openStream()
@@ -236,23 +261,33 @@ class UchqurHttpServer(
                     }
                 }
 
-                method == "GET" && rawPath == "/download/uchqur.apk" -> {
+                isGetOrHead && rawPath == "/download/uchqur.apk" -> {
                     val apkInfo = apkProvider()
                     if (apkInfo == null || !apkInfo.first.exists()) {
-                        writeTextResponse(output, 404, "Not Found", "text/plain; charset=utf-8", "APK تېپىلمىدى")
+                        writeTextResponse(output, 503, "Service Unavailable", "text/plain; charset=utf-8", "APK تەييارلىنىۋاتىدۇ، بىر نەچچە سېكۇنتتىن كېيىن قايتا سىناڭ")
                         return
                     }
                     val (apkFile, sha) = apkInfo
-                    apkFile.inputStream().buffered(64 * 1024).use { src ->
-                        streamFileResponse(
+                    val apkName = "Uchqur-v${BuildConfig.VERSION_NAME}.apk"
+                    val totalSize = apkFile.length()
+                    if (method == "HEAD") {
+                        writeFileHeadResponse(
                             output = output,
-                            fileName = "Uchqur-v1.0.0.apk",
+                            fileName = apkName,
                             mimeType = "application/vnd.android.package-archive",
-                            contentLength = apkFile.length(),
-                            sha256 = sha,
-                            input = src
+                            contentLength = totalSize,
+                            sha256 = sha
                         )
+                        return
                     }
+                    streamLocalFileWithRange(
+                        output = output,
+                        file = apkFile,
+                        fileName = apkName,
+                        mimeType = "application/vnd.android.package-archive",
+                        sha256 = sha,
+                        rangeHeader = headers["range"]
+                    )
                 }
 
                 method == "POST" && rawPath == "/api/upload" -> {
@@ -419,6 +454,91 @@ class UchqurHttpServer(
         writeTextResponse(output, 200, "OK", "application/json; charset=utf-8", """{"ok":true}""")
     }
 
+    private fun writeFileHeadResponse(
+        output: OutputStream,
+        fileName: String,
+        mimeType: String,
+        contentLength: Long,
+        sha256: String
+    ) {
+        val safeDownloadName = ChecksumUtil.sanitizeFilename(fileName)
+        val header = buildString {
+            append("HTTP/1.1 200 OK\r\n")
+            append("Content-Type: $mimeType\r\n")
+            if (contentLength >= 0) append("Content-Length: $contentLength\r\n")
+            append("Accept-Ranges: bytes\r\n")
+            append("Content-Disposition: attachment; filename=\"$safeDownloadName\"\r\n")
+            if (sha256.isNotBlank()) append("X-Uchqur-Sha256: $sha256\r\n")
+            append("X-Content-Type-Options: nosniff\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        output.write(header.toByteArray(Charsets.UTF_8))
+        output.flush()
+    }
+
+    private fun streamLocalFileWithRange(
+        output: OutputStream,
+        file: File,
+        fileName: String,
+        mimeType: String,
+        sha256: String,
+        rangeHeader: String?
+    ) {
+        val total = file.length()
+        val safeDownloadName = ChecksumUtil.sanitizeFilename(fileName)
+        var start = 0L
+        var end = (total - 1L).coerceAtLeast(0L)
+        var isPartial = false
+
+        if (!rangeHeader.isNullOrBlank() && rangeHeader.startsWith("bytes=", ignoreCase = true) && total > 0L) {
+            val spec = rangeHeader.substringAfter("=", "").substringBefore(",").trim()
+            val dash = spec.indexOf('-')
+            if (dash >= 0) {
+                val startStr = spec.substring(0, dash).trim()
+                val endStr = spec.substring(dash + 1).trim()
+                val parsedStart = startStr.toLongOrNull()
+                val parsedEnd = endStr.toLongOrNull()
+                if (parsedStart != null && parsedStart in 0 until total) {
+                    start = parsedStart
+                    end = (parsedEnd ?: (total - 1L)).coerceIn(start, total - 1L)
+                    isPartial = true
+                }
+            }
+        }
+
+        val lengthToSend = if (total == 0L) 0L else (end - start + 1L)
+        val header = buildString {
+            if (isPartial) {
+                append("HTTP/1.1 206 Partial Content\r\n")
+                append("Content-Range: bytes $start-$end/$total\r\n")
+            } else {
+                append("HTTP/1.1 200 OK\r\n")
+            }
+            append("Content-Type: $mimeType\r\n")
+            append("Content-Length: $lengthToSend\r\n")
+            append("Accept-Ranges: bytes\r\n")
+            append("Content-Disposition: attachment; filename=\"$safeDownloadName\"\r\n")
+            if (sha256.isNotBlank()) append("X-Uchqur-Sha256: $sha256\r\n")
+            append("X-Content-Type-Options: nosniff\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        output.write(header.toByteArray(Charsets.UTF_8))
+
+        java.io.RandomAccessFile(file, "r").use { raf ->
+            if (start > 0L) raf.seek(start)
+            val buffer = ByteArray(64 * 1024)
+            var remaining = lengthToSend
+            while (remaining > 0L) {
+                val toRead = minOf(buffer.size.toLong(), remaining).toInt()
+                val read = raf.read(buffer, 0, toRead)
+                if (read == -1) break
+                output.write(buffer, 0, read)
+                remaining -= read
+            }
+        }
+        output.flush()
+    }
+
     private fun streamFileResponse(
         output: OutputStream,
         fileName: String,
@@ -432,6 +552,7 @@ class UchqurHttpServer(
             append("HTTP/1.1 200 OK\r\n")
             append("Content-Type: $mimeType\r\n")
             if (contentLength >= 0) append("Content-Length: $contentLength\r\n")
+            append("Accept-Ranges: bytes\r\n")
             append("Content-Disposition: attachment; filename=\"$safeDownloadName\"\r\n")
             if (sha256.isNotBlank()) append("X-Uchqur-Sha256: $sha256\r\n")
             append("X-Content-Type-Options: nosniff\r\n")
@@ -452,7 +573,8 @@ class UchqurHttpServer(
         code: Int,
         reason: String,
         contentType: String,
-        body: String
+        body: String,
+        headOnly: Boolean = false
     ) {
         val bodyBytes = body.toByteArray(Charsets.UTF_8)
         val header = buildString {
@@ -464,7 +586,9 @@ class UchqurHttpServer(
             append("Connection: close\r\n\r\n")
         }
         output.write(header.toByteArray(Charsets.UTF_8))
-        output.write(bodyBytes)
+        if (!headOnly) {
+            output.write(bodyBytes)
+        }
         output.flush()
     }
 

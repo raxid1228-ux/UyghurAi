@@ -297,4 +297,53 @@ class UchqurUnitTest {
         assertEquals("0:07", com.example.device.VoiceMessageCodec.formatDuration(7))
         assertEquals("1:25", com.example.device.VoiceMessageCodec.formatDuration(85))
     }
+
+    @Test
+    fun `TC-U14 UchqurHttpServer serves install landing page, HEAD, and 206 Range for zero-data APK QR sharing`() {
+        val recvDir = tempFolder.newFolder("http_recv")
+        val logDir = tempFolder.newFolder("http_logs")
+        val fakeApk = File(tempFolder.root, "Uchqur-test.apk").apply {
+            writeBytes("PK\u0003\u0004UCHQUR_APK_PAYLOAD_1234567890".toByteArray(Charsets.UTF_8))
+        }
+        val sha = ChecksumUtil.sha256(fakeApk)
+        val server = com.example.network.UchqurHttpServer(
+            receiveDir = recvDir,
+            logger = LocalLogger(logDir),
+            deviceNameProvider = { "ئۇچقۇر-تېست" },
+            groupNameProvider = { "گۇرۇپپا" },
+            apkProvider = { fakeApk to sha },
+            onFileReceived = {},
+            onChatReceived = {}
+        )
+        val port = server.start(0)
+        try {
+            // 1. GET /install landing page
+            val installConn = (java.net.URL("http://127.0.0.1:$port/install").openConnection() as java.net.HttpURLConnection)
+            assertEquals(200, installConn.responseCode)
+            val html = installConn.inputStream.bufferedReader(Charsets.UTF_8).readText()
+            assertTrue(html.contains("/download/uchqur.apk"))
+            installConn.disconnect()
+
+            // 2. HEAD /download/uchqur.apk (used by Chrome/Mi Browser/DownloadManager)
+            val headConn = (java.net.URL("http://127.0.0.1:$port/download/uchqur.apk").openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "HEAD"
+            }
+            assertEquals(200, headConn.responseCode)
+            assertEquals(fakeApk.length().toString(), headConn.getHeaderField("Content-Length"))
+            assertEquals("bytes", headConn.getHeaderField("Accept-Ranges"))
+            headConn.disconnect()
+
+            // 3. GET /download/uchqur.apk with Range header -> 206 Partial Content
+            val rangeConn = (java.net.URL("http://127.0.0.1:$port/download/uchqur.apk").openConnection() as java.net.HttpURLConnection).apply {
+                setRequestProperty("Range", "bytes=0-9")
+            }
+            assertEquals(206, rangeConn.responseCode)
+            val slice = rangeConn.inputStream.readBytes()
+            assertEquals(10, slice.size)
+            assertEquals("PK\u0003\u0004UCHQUR", String(slice, Charsets.UTF_8))
+            rangeConn.disconnect()
+        } finally {
+            server.stop()
+        }
+    }
 }

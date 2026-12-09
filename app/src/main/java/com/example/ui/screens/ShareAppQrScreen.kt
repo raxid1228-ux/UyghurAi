@@ -1,8 +1,14 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,16 +22,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SettingsEthernet
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WifiTethering
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -33,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,17 +71,65 @@ import com.example.ui.components.SectionHeading
 import com.example.ui.components.UyghurAiFooter
 import com.example.ui.components.UyghurQrCodeCard
 import com.example.ui.components.UyghurStarEmblem
+import com.example.ui.theme.AtlasCrimson
+import com.example.ui.theme.AtlasGold
 import com.example.ui.theme.EmeraldOffline
 import com.example.ui.theme.TechMonoFont
+import com.example.ui.theme.UyghurDeepLapis
 import com.example.ui.viewmodel.UchqurUiState
+import kotlinx.coroutines.delay
 
 @Composable
 fun ShareAppQrScreen(
     uiState: UchqurUiState,
+    onToggleHotspot: () -> Unit = {},
+    onRefreshNetwork: (Boolean) -> Unit = {},
+    onShareApkViaSystem: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showWifiQr by remember { mutableStateOf(false) }
+
+    // Automatically keep LAN/Hotspot IP fresh while QR sharing screen is open
+    LaunchedEffect(Unit) {
+        onRefreshNetwork(true)
+        while (true) {
+            delay(3_000)
+            onRefreshNetwork(true)
+        }
+    }
+
+    val hotspotPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        onToggleHotspot()
+    }
+
+    val requestHotspotToggle: () -> Unit = {
+        if (uiState.hotspotInfo.isActive) {
+            onToggleHotspot()
+        } else {
+            val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.NEARBY_WIFI_DEVICES
+            } else {
+                Manifest.permission.ACCESS_FINE_LOCATION
+            }
+            hotspotPermissionLauncher.launch(perm)
+        }
+    }
+
+    val openSystemHotspotSettings: () -> Unit = {
+        runCatching {
+            val intent = Intent(Settings.ACTION_WIRELESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }.onFailure {
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    }
+
+    val hasReachableLanIp = uiState.localIp != "127.0.0.1" && uiState.localIp.isNotBlank()
 
     val qrPayload = if (showWifiQr && uiState.hotspotInfo.isActive) {
         LocalNetworkUtils.buildWifiQrPayload(
@@ -71,13 +137,13 @@ fun ShareAppQrScreen(
             password = uiState.hotspotInfo.passphrase
         )
     } else {
-        uiState.apkDownloadUrl
+        uiState.apkInstallUrl
     }
 
     val qrCaption = if (showWifiQr && uiState.hotspotInfo.isActive) {
         "1-قەدەم: Wi-Fi قىزىق نۇقتىسىغا ئۇلىنىش QR كودى"
     } else {
-        "«ئۇچقۇر» APK نى 0 ئېقىم بىلەن بىۋاسىتە چۈشۈرۈش"
+        "«ئۇچقۇر» نى 0 ئېقىم بىلەن چۈشۈرۈش بېتى"
     }
 
     Box(
@@ -114,6 +180,107 @@ fun ShareAppQrScreen(
                 }
             }
 
+            // Network readiness + One-Tap Hotspot & Refresh controls directly on QR screen
+            item {
+                ModernCard(
+                    contentPadding = 14.dp,
+                    containerColor = if (hasReachableLanIp) {
+                        EmeraldOffline.copy(alpha = 0.08f)
+                    } else {
+                        AtlasCrimson.copy(alpha = 0.08f)
+                    },
+                    borderColor = if (hasReachableLanIp) {
+                        EmeraldOffline.copy(alpha = 0.45f)
+                    } else {
+                        AtlasCrimson.copy(alpha = 0.45f)
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (hasReachableLanIp) Icons.Filled.WifiTethering else Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (hasReachableLanIp) {
+                                    "تور تەييار (${uiState.localIp}:${uiState.serverPort})"
+                                } else {
+                                    "Wi-Fi ياكى قىزىق نۇقتا ئېچىلمىغان"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson
+                            )
+                            Text(
+                                text = if (uiState.hotspotInfo.isActive) {
+                                    "قىزىق نۇقتا: ${uiState.hotspotInfo.ssid} • پارول: ${uiState.hotspotInfo.passphrase}"
+                                } else if (hasReachableLanIp) {
+                                    "دوستىڭىز ئوخشاش Wi-Fi ياكى قىزىق نۇقتىغا ئۇلىنىپ سىكانىرلىسۇن"
+                                } else {
+                                    "تۆۋەندىن قىزىق نۇقتا ئېچىڭ ياكى Wi-Fi غا ئۇلىنىپ يېڭىلاڭ"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(
+                            onClick = { onRefreshNetwork(false) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("qr_refresh_ip_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "ئادرېسنى يېڭىلاش",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = requestHotspotToggle,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (uiState.hotspotInfo.isActive) AtlasCrimson else AtlasGold,
+                                contentColor = if (uiState.hotspotInfo.isActive) Color.White else UyghurDeepLapis
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("qr_toggle_hotspot_button")
+                        ) {
+                            Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (uiState.hotspotInfo.isActive) "قىزىق نۇقتىنى تاقاش" else "قىزىق نۇقتا قۇرۇش",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = openSystemHotspotSettings,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("qr_system_hotspot_button")
+                        ) {
+                            Icon(Icons.Filled.SettingsEthernet, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("تەڭشەك")
+                        }
+                    }
+                }
+            }
+
             if (uiState.hotspotInfo.isActive) {
                 item {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -141,9 +308,25 @@ fun ShareAppQrScreen(
                 UyghurQrCodeCard(
                     payload = qrPayload,
                     caption = qrCaption,
-                    qrSize = 232.dp,
+                    qrSize = 236.dp,
                     modifier = Modifier.testTag("share_apk_qr_card")
                 )
+            }
+
+            // Instant zero-data system share fallback (Bluetooth / Nearby Share / Mi Share)
+            item {
+                FilledTonalButton(
+                    onClick = onShareApkViaSystem,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("share_apk_system_button")
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Bluetooth / يېقىن ھەمبەھىر ئارقىلىق بىۋاسىتە يوللاش", fontWeight = FontWeight.SemiBold)
+                }
             }
 
             // Localhost URL & APK SHA-256 Verification Card
@@ -156,12 +339,12 @@ fun ShareAppQrScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "يەرلىك چۈشۈرۈش ئادرېسى (Localhost)",
+                                text = "يەرلىك چۈشۈرۈش ئادرېسى (تور كۆرگۈچتە ئېچىڭ)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = uiState.apkDownloadUrl,
+                                text = uiState.apkInstallUrl,
                                 fontFamily = TechMonoFont,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
@@ -174,7 +357,7 @@ fun ShareAppQrScreen(
                             IconButton(
                                 onClick = {
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    cm?.setPrimaryClip(ClipData.newPlainText("Uchqur APK URL", uiState.apkDownloadUrl))
+                                    cm?.setPrimaryClip(ClipData.newPlainText("Uchqur APK URL", uiState.apkInstallUrl))
                                 },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -236,15 +419,15 @@ fun ShareAppQrScreen(
                     )
                     StepGuideRow(
                         number = "1",
-                        text = "باش بەتتىن «قىزىق نۇقتا قۇرۇش» نى بېسىڭ ياكى ئىككى تېلېفوننى ئوخشاش Wi-Fi غا ئۇلاڭ."
+                        text = "يۇقىرىدىن «قىزىق نۇقتا قۇرۇش» نى بېسىڭ ياكى ئىككى تېلېفوننى ئوخشاش Wi-Fi غا ئۇلاڭ."
                     )
                     StepGuideRow(
                         number = "2",
-                        text = "دوستىڭىز تېلېفون كامېراسى ياكى تور كۆرگۈچ بىلەن يۇقىرىدىكى QR كودنى سىكانىرلىسۇن."
+                        text = "دوستىڭىز قىزىق نۇقتىغا ئۇلىنىپ، كامېرا ياكى تور كۆرگۈچ بىلەن QR كودنى سىكانىرلىسۇن."
                     )
                     StepGuideRow(
                         number = "3",
-                        text = "0 ئىنتېرنېت سەرپ قىلماي «ئۇچقۇر» نى بىۋاسىتە چۈشۈرۈپ قاچىلىسۇن."
+                        text = "ئېچىلغان بەتتىكى يېشىل چۈشۈرۈش كۇنۇپكىسىنى بېسىپ 0 ئېقىم بىلەن قاچىلىسۇن."
                     )
                 }
             }

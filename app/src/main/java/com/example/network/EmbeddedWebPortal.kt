@@ -99,7 +99,7 @@ footer{text-align:center;font-size:.82rem;color:var(--muted);padding:18px 12px 3
     <a class="btn btn-gold" href="/download/uchqur.apk">ئۇچقۇر APK نى چۈشۈرۈش</a>
   </section>
 </main>
-<footer>UyghurAI گۇرۇپپىسى • شەرقىي تۈركىستانلىقلار ئۈچۈن پاكىز ۋە %100 تورسىز قۇرال • v1.0.0</footer>
+<footer>UyghurAI گۇرۇپپىسى • شەرقىي تۈركىستانلىقلار ئۈچۈن پاكىز ۋە %100 تورسىز قۇرال</footer>
 <script>
 function escapeText(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
 async function loadInfo(){
@@ -164,6 +164,59 @@ async function sendChat(){
   loadChat();
 }
 loadInfo();loadChat();setInterval(loadChat,3000);
+</script>
+</body>
+</html>"""
+    }
+
+    /**
+     * Dedicated, instant-loading zero-data APK install page opened when a friend scans the QR code.
+     * Avoids mobile browsers choking on raw binary URLs and offers an unmistakable 1-tap download button.
+     */
+    fun renderApkInstallHtml(
+        deviceName: String,
+        versionName: String,
+        apkSizeLabel: String,
+        apkSha256: String
+    ): String {
+        val safeDevice = escapeHtml(deviceName)
+        val safeVersion = escapeHtml(versionName)
+        val safeSize = escapeHtml(apkSizeLabel)
+        val safeHash = escapeHtml(apkSha256.take(24))
+        return """<!DOCTYPE html>
+<html lang="ug" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ئۇچقۇر (Uchqur) v$safeVersion — 0 ئېقىم چۈشۈرۈش</title>
+<style>
+*{box-sizing:border-box;font-family:"UKIJ Tuz","Alkatip Tor","Microsoft Uighur","Noto Naskh Arabic",system-ui,sans-serif;}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(155deg,#061B3B,#0A397A,#0088CC);color:#102236;}
+.card{width:100%;max-width:420px;background:#fff;border-radius:26px;padding:26px 22px;text-align:center;box-shadow:0 18px 48px rgba(0,18,45,.32);}
+.badge{display:inline-block;padding:5px 14px;border-radius:999px;background:#E6F7F1;color:#0E9F6E;font-weight:700;font-size:.85rem;margin-bottom:10px;}
+h1{margin:4px 0 6px;font-size:1.75rem;color:#0B2545;}
+.sub{margin:0 0 18px;color:#526A80;font-size:.92rem;}
+.dl-btn{display:block;width:100%;padding:16px 20px;border-radius:16px;background:linear-gradient(135deg,#0E9F6E,#10B981);color:#fff;font-size:1.1rem;font-weight:700;text-decoration:none;box-shadow:0 8px 20px rgba(14,159,110,.32);margin-bottom:14px;}
+.dl-btn:active{transform:scale(.98);}
+.portal-btn{display:block;width:100%;padding:12px 16px;border-radius:14px;background:#F1F6FE;color:#0A397A;font-size:.95rem;font-weight:600;text-decoration:none;margin-bottom:16px;}
+.meta{font-size:.8rem;color:#526A80;background:#F8FAFC;border-radius:12px;padding:10px 12px;word-break:break-all;line-height:1.6;}
+.hint{margin-top:12px;font-size:.82rem;color:#64748B;}
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="badge">0 ئېقىم • %100 تورسىز</span>
+  <h1>ئۇچقۇر (Uchqur)</h1>
+  <p class="sub">نەشرى: v$safeVersion • مەنبە: $safeDevice</p>
+  <a id="apkLink" class="dl-btn" href="/download/uchqur.apk" download="Uchqur-v$safeVersion.apk">ئەپنى چۈشۈرۈش ($safeSize)</a>
+  <a class="portal-btn" href="/">ھۆججەت ئالماشتۇرۇش بېتىنى ئېچىش</a>
+  <div class="meta">SHA-256: <code>$safeHash…</code></div>
+  <p class="hint">ئەگەر ئاپتوماتىك چۈشمىسە يۇقىرىدىكى يېشىل كۇنۇپكىنى بېسىڭ، چۈشكەندىن كېيىن بېسىپ قاچىلاڭ.</p>
+</div>
+<script>
+setTimeout(function(){
+  try{ window.location.href = '/download/uchqur.apk'; }catch(e){}
+}, 700);
 </script>
 </body>
 </html>"""

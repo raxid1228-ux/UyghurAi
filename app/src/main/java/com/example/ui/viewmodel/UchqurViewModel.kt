@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.local.ChatMessageEntity
 import com.example.data.local.LocalLogger
 import com.example.data.local.TransferRecordEntity
@@ -82,6 +83,7 @@ data class UchqurUiState(
     val showSplash: Boolean = true
 ) {
     val portalUrl: String get() = "http://$localIp:$serverPort"
+    val apkInstallUrl: String get() = "http://$localIp:$serverPort/install"
     val apkDownloadUrl: String get() = "http://$localIp:$serverPort/download/uchqur.apk"
 }
 
@@ -278,12 +280,67 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun refreshNetworkAddress() {
+    fun refreshNetworkAddress(silent: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!httpServer.isRunning) {
+                runCatching {
+                    val port = httpServer.start(settings.value.serverPort)
+                    discoveryService.start()
+                    _uiState.update { it.copy(serverRunning = true, serverPort = port) }
+                }
+            }
+            if (cachedOwnApk == null) {
+                val apk = ApkExtractor.getOwnApkWithChecksum(appContext)
+                if (apk != null) {
+                    cachedOwnApk = apk
+                    _uiState.update {
+                        it.copy(
+                            ownApkSizeBytes = apk.first.length(),
+                            ownApkSha256 = apk.second
+                        )
+                    }
+                }
+            }
             val ip = LocalNetworkUtils.getLocalIpv4Address()
             _uiState.update { it.copy(localIp = ip) }
-            discoveryService.triggerShakeBurst()
-            showStatus("يەرلىك تور ئادرېسى يېڭىلاندى: $ip")
+            if (!silent) {
+                discoveryService.triggerShakeBurst()
+                showStatus("يەرلىك تور ئادرېسى يېڭىلاندى: $ip")
+            }
+        }
+    }
+
+    fun shareOwnApkViaSystemSheet() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val apkInfo = cachedOwnApk ?: ApkExtractor.getOwnApkWithChecksum(appContext)
+                    ?: error("ئەپ APK ھۆججىتى تېپىلمىدى")
+                cachedOwnApk = apkInfo
+                val shareDir = File(appContext.cacheDir, "apks").apply { mkdirs() }
+                val outApk = File(shareDir, "Uchqur-v${BuildConfig.VERSION_NAME}.apk")
+                if (!outApk.exists() || outApk.length() != apkInfo.first.length()) {
+                    apkInfo.first.copyTo(outApk, overwrite = true)
+                }
+                val contentUri = FileProvider.getUriForFile(
+                    appContext,
+                    "${appContext.packageName}.fileprovider",
+                    outApk
+                )
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/vnd.android.package-archive"
+                    putExtra(Intent.EXTRA_STREAM, contentUri)
+                    putExtra(Intent.EXTRA_SUBJECT, "ئۇچقۇر (Uchqur) v${BuildConfig.VERSION_NAME}")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val chooser = Intent.createChooser(sendIntent, "«ئۇچقۇر» ئەپىنى 0 ئېقىم بىلەن يوللاش").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                withContext(Dispatchers.Main) {
+                    appContext.startActivity(chooser)
+                }
+            }.onFailure {
+                showError("ئەپنى سىستېما ئارقىلىق يوللىغىلى بولمىدى.")
+            }
         }
     }
 
@@ -818,6 +875,14 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             result.onSuccess { apkFile ->
+                // Also persist a copy in Download/Uchkur/Apps so it survives even if an older mismatched build must be uninstalled once
+                runCatching {
+                    ReceivedFileStorage.saveToPublicUchkurFolder(
+                        context = appContext,
+                        sourceFile = apkFile,
+                        fileName = "Uchqur-v${prompt.latestVersionName}.apk"
+                    )
+                }
                 _uiState.update { state ->
                     state.copy(
                         updateDownload = state.updateDownload.copy(
