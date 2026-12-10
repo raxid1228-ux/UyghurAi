@@ -95,7 +95,8 @@ object ReceivedFileStorage {
     suspend fun saveToPublicUchkurFolder(
         context: Context,
         sourceFile: File,
-        fileName: String
+        fileName: String,
+        deleteSource: Boolean = true
     ): SavedReceivedFile = withContext(Dispatchers.IO) {
         val safeName = ChecksumUtil.sanitizeFilename(fileName)
         val mime = detectMimeType(safeName)
@@ -132,7 +133,9 @@ object ReceivedFileStorage {
 
             if (savedUri != null) {
                 // Keep app internal storage clean once safely written to public Downloads/Uchkur/<Category>
-                runCatching { sourceFile.delete() }
+                if (deleteSource) {
+                    runCatching { sourceFile.delete() }
+                }
                 return@withContext SavedReceivedFile(
                     uriOrPath = savedUri.toString(),
                     displayPath = "Uchkur/${category.folderName}",
@@ -163,7 +166,9 @@ object ReceivedFileStorage {
                     input.copyTo(out, 64 * 1024)
                 }
             }
-            runCatching { sourceFile.delete() }
+            if (deleteSource) {
+                runCatching { sourceFile.delete() }
+            }
         }
         SavedReceivedFile(
             uriOrPath = dest.absolutePath,

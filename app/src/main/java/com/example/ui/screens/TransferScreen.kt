@@ -87,6 +87,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -94,6 +95,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -1058,7 +1060,9 @@ private fun LocalPortalCard(
                             Text(
                                 text = uiState.portalUrl,
                                 fontFamily = TechMonoFont,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    textDirection = TextDirection.Ltr
+                                ),
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1239,11 +1243,16 @@ private fun PeerChipCard(
     onClick: () -> Unit
 ) {
     val borderColor = if (selected) EmeraldOffline else MaterialTheme.colorScheme.outline
+    val chipContainer = if (selected) {
+        EmeraldOffline.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        color = if (selected) EmeraldOffline.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (selected) 4.dp else 1.dp,
+        color = chipContainer,
+        shadowElevation = if (selected) 3.dp else 1.dp,
         border = BorderStroke(if (selected) 1.8.dp else 1.dp, borderColor),
         modifier = Modifier.minimumInteractiveComponentSize()
     ) {

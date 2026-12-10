@@ -855,7 +855,14 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         updateDownloadJob = viewModelScope.launch {
-            val updatesDir = File(appContext.cacheDir, "updates")
+            val updatesDir = File(appContext.filesDir, "updates").apply { mkdirs() }
+            // Clean up older update APKs so internal storage stays lean
+            updatesDir.listFiles()?.forEach { old ->
+                if (old.isFile && (old.name.endsWith(".apk") || old.name.endsWith(".part"))) {
+                    runCatching { old.delete() }
+                }
+            }
+
             val result = VersionControlManager.downloadUpdateApk(
                 prompt = prompt,
                 updatesDir = updatesDir
@@ -875,27 +882,31 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             result.onSuccess { apkFile ->
-                // Also persist a copy in Download/Uchkur/Apps so it survives even if an older mismatched build must be uninstalled once
-                runCatching {
+                val apkSize = apkFile.length()
+                // Also copy into public Download/Uchkur/Apps WITHOUT deleting the installable local APK
+                val publicCopy = runCatching {
                     ReceivedFileStorage.saveToPublicUchkurFolder(
                         context = appContext,
                         sourceFile = apkFile,
-                        fileName = "Uchqur-v${prompt.latestVersionName}.apk"
+                        fileName = "Uchqur-v${prompt.latestVersionName}.apk",
+                        deleteSource = false
                     )
-                }
+                }.getOrNull()
+
                 _uiState.update { state ->
                     state.copy(
                         updateDownload = state.updateDownload.copy(
                             isDownloading = false,
                             progressPercent = 100,
-                            downloadedBytes = apkFile.length(),
-                            totalBytes = apkFile.length(),
+                            downloadedBytes = apkSize,
+                            totalBytes = apkSize,
                             downloadedApkPath = apkFile.absolutePath,
+                            publicApkUri = publicCopy?.uriOrPath,
                             errorMessage = null
                         )
                     )
                 }
-                logger.info("VersionControl", "يېڭىلاش APK تولۇق چۈشتى (${apkFile.length()} بايت)")
+                logger.info("VersionControl", "يېڭىلاش APK تولۇق چۈشتى ($apkSize بايت)")
                 installDownloadedUpdate()
             }.onFailure { ex ->
                 if (ex is CancellationException) {
@@ -922,9 +933,11 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun installDownloadedUpdate() {
-        val apkPath = _uiState.value.updateDownload.downloadedApkPath ?: return
-        val apkFile = File(apkPath)
-        if (!apkFile.exists()) {
+        val downloadState = _uiState.value.updateDownload
+        val localFile = downloadState.downloadedApkPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 0L }
+        val fallbackUri = downloadState.publicApkUri?.takeIf { it.startsWith("content://") }
+
+        if (localFile == null && fallbackUri == null) {
             _uiState.update {
                 it.copy(
                     updateDownload = UpdateDownloadState(
@@ -959,18 +972,27 @@ class UchqurViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         runCatching {
-            val contentUri = FileProvider.getUriForFile(
-                appContext,
-                "${appContext.packageName}.fileprovider",
-                apkFile
-            )
+            val contentUri = if (localFile != null) {
+                FileProvider.getUriForFile(
+                    appContext,
+                    "${appContext.packageName}.fileprovider",
+                    localFile
+                )
+            } else {
+                Uri.parse(fallbackUri!!)
+            }
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(contentUri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             _uiState.update {
-                it.copy(updateDownload = it.updateDownload.copy(needsInstallPermission = false))
+                it.copy(
+                    updateDownload = it.updateDownload.copy(
+                        needsInstallPermission = false,
+                        errorMessage = null
+                    )
+                )
             }
             appContext.startActivity(installIntent)
         }.onFailure { ex ->

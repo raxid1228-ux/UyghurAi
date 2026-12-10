@@ -25,11 +25,14 @@ data class UpdateDownloadState(
     val totalBytes: Long = 0L,
     val speedBytesPerSec: Long = 0L,
     val downloadedApkPath: String? = null,
+    val publicApkUri: String? = null,
     val needsInstallPermission: Boolean = false,
     val errorMessage: String? = null
 ) {
     val isCompleted: Boolean
-        get() = !isDownloading && !downloadedApkPath.isNullOrBlank() && progressPercent >= 100
+        get() = !isDownloading &&
+            (!downloadedApkPath.isNullOrBlank() || !publicApkUri.isNullOrBlank()) &&
+            progressPercent >= 100
 }
 
 data class UpdatePromptInfo(

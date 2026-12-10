@@ -39,8 +39,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Groups
@@ -90,10 +92,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.device.ChecksumUtil
@@ -333,8 +339,8 @@ private fun ModernFloatingBottomDock(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-            tonalElevation = 8.dp,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
             shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
             modifier = Modifier
@@ -420,6 +426,24 @@ fun UpdatePromptDialog(
     onDismiss: () -> Unit
 ) {
     val canDismiss = !prompt.forceUpdate && !downloadState.isDownloading
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Automatically resume APK installation when returning from Android's "Allow from this source" settings
+    DisposableEffect(lifecycleOwner, downloadState.needsInstallPermission, downloadState.isCompleted) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME &&
+                downloadState.needsInstallPermission &&
+                downloadState.isCompleted &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls())
+            ) {
+                onInstallDownloaded()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val animatedProgress by animateFloatAsState(
         targetValue = (downloadState.progressPercent.coerceIn(0, 100)) / 100f,
         animationSpec = tween(durationMillis = 180),
@@ -481,13 +505,37 @@ fun UpdatePromptDialog(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                 ) {
-                    Text(
-                        text = "ھازىرقى: v${prompt.currentVersionName}  ←  يېڭى: v${prompt.latestVersionName}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "ھازىرقى: v${prompt.currentVersionName}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "يېڭى: v${prompt.latestVersionName}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                val releaseLines = remember(prompt.releaseNotes) {
+                    prompt.releaseNotes
+                        .lines()
+                        .map { it.trim().removePrefix("•").removePrefix("-").trim() }
+                        .filter { it.isNotEmpty() }
                 }
 
                 Surface(
@@ -495,11 +543,41 @@ fun UpdatePromptDialog(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = prompt.releaseNotes,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(14.dp)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (releaseLines.isEmpty()) {
+                            Text(
+                                text = prompt.releaseNotes,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        } else {
+                            releaseLines.forEach { note ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 8.dp)
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary)
+                                    )
+                                    Text(
+                                        text = note,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Live 1%–100% In-App Download Progress Section
@@ -610,14 +688,22 @@ fun UpdatePromptDialog(
                                 Text(
                                     text = sizeText,
                                     fontFamily = TechMonoFont,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        textDirection = if (downloadState.downloadedBytes > 0L || downloadState.totalBytes > 0L) {
+                                            TextDirection.Ltr
+                                        } else {
+                                            TextDirection.Content
+                                        }
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 if (downloadState.speedBytesPerSec > 0L && downloadState.isDownloading) {
                                     Text(
                                         text = ChecksumUtil.formatSpeed(downloadState.speedBytesPerSec.toDouble()),
                                         fontFamily = TechMonoFont,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            textDirection = TextDirection.Ltr
+                                        ),
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }

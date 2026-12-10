@@ -62,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -186,32 +188,46 @@ fun ShareAppQrScreen(
                 }
             }
 
-            // Network readiness + Clean spacious Hotspot & Password Card (zero text overflow)
+            // Network readiness + Clean spacious Hotspot & Password Card (zero shadow bleed or text overflow)
             item {
                 ModernCard(
-                    contentPadding = 14.dp,
+                    contentPadding = 16.dp,
                     containerColor = if (hasReachableLanIp) {
                         EmeraldOffline.copy(alpha = 0.08f)
                     } else {
                         AtlasCrimson.copy(alpha = 0.08f)
                     },
                     borderColor = if (hasReachableLanIp) {
-                        EmeraldOffline.copy(alpha = 0.45f)
+                        EmeraldOffline.copy(alpha = 0.40f)
                     } else {
-                        AtlasCrimson.copy(alpha = 0.45f)
+                        AtlasCrimson.copy(alpha = 0.40f)
                     }
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = if (hasReachableLanIp) Icons.Filled.WifiTethering else Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (hasReachableLanIp) {
+                                        EmeraldOffline.copy(alpha = 0.14f)
+                                    } else {
+                                        AtlasCrimson.copy(alpha = 0.14f)
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (hasReachableLanIp) Icons.Filled.WifiTethering else Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -235,23 +251,37 @@ fun ShareAppQrScreen(
                                     "تۆۋەندىن قىزىق نۇقتا قۇرۇڭ ياكى Wi-Fi غا ئۇلىنىڭ"
                                 },
                                 fontFamily = if (hasReachableLanIp) TechMonoFont else null,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = if (hasReachableLanIp) {
+                                    MaterialTheme.typography.bodyMedium.copy(
+                                        textDirection = TextDirection.Ltr,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                } else {
+                                    MaterialTheme.typography.bodySmall
+                                },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = if (hasReachableLanIp) 1 else 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        IconButton(
-                            onClick = { onRefreshNetwork(false) },
-                            modifier = Modifier
-                                .size(44.dp)
-                                .testTag("qr_refresh_ip_button")
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = "ئادرېسنى يېڭىلاش",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            IconButton(
+                                onClick = { onRefreshNetwork(false) },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .testTag("qr_refresh_ip_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = "ئادرېسنى يېڭىلاش",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
 
@@ -289,25 +319,27 @@ fun ShareAppQrScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(
                             onClick = requestHotspotToggle,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (uiState.hotspotInfo.isActive) AtlasCrimson else AtlasGold,
                                 contentColor = if (uiState.hotspotInfo.isActive) Color.White else UyghurDeepLapis
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .minimumInteractiveComponentSize()
+                                .height(48.dp)
                                 .testTag("qr_toggle_hotspot_button")
                         ) {
                             Icon(Icons.Filled.WifiTethering, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (uiState.hotspotInfo.isActive) "قىزىق نۇقتىنى تاقاش" else "قىزىق نۇقتا قۇرۇش",
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -316,14 +348,25 @@ fun ShareAppQrScreen(
                         OutlinedButton(
                             onClick = openSystemHotspotSettings,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
+                                .height(48.dp)
                                 .testTag("qr_system_hotspot_button")
                         ) {
                             Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("تەڭشەك", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "تەڭشەك",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -366,7 +409,8 @@ fun ShareAppQrScreen(
                 FilledTonalButton(
                     onClick = onShareApkViaSystem,
                     shape = RoundedCornerShape(18.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    border = BorderStroke(1.dp, AtlasGold.copy(alpha = 0.45f)),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -402,7 +446,9 @@ fun ShareAppQrScreen(
                             Text(
                                 text = uiState.apkInstallUrl,
                                 fontFamily = TechMonoFont,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    textDirection = TextDirection.Ltr
+                                ),
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -520,12 +566,17 @@ private fun HotspotCredentialRow(
             Text(
                 text = value,
                 fontFamily = TechMonoFont,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    textDirection = TextDirection.Ltr
+                ),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             )
         }
         IconButton(

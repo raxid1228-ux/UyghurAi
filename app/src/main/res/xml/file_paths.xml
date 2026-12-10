@@ -3,6 +3,7 @@
     <files-path name="received_files" path="received/" />
     <files-path name="exports" path="exports/" />
     <files-path name="logs" path="logs/" />
+    <files-path name="persistent_updates" path="updates/" />
     <cache-path name="shared_apks" path="apks/" />
     <cache-path name="app_updates" path="updates/" />
     <external-files-path name="uchkur_downloads" path="Download/Uchkur/" />

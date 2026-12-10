@@ -265,4 +265,25 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("group_share_file_button").assertIsDisplayed()
         composeTestRule.onNodeWithTag("voice_message_bubble").assertIsDisplayed()
     }
+
+    @Test
+    fun `TC-L08 saving update APK copy with deleteSource false keeps local installable APK intact`() =
+        kotlinx.coroutines.test.runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val updatesDir = java.io.File(context.filesDir, "updates_test").apply { mkdirs() }
+            val apkFile = java.io.File(updatesDir, "uchqur-v1.3.3.apk")
+            // Valid ZIP/APK header bytes ("PK\x03\x04")
+            apkFile.writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00))
+
+            com.example.device.ReceivedFileStorage.saveToPublicUchkurFolder(
+                context = context,
+                sourceFile = apkFile,
+                fileName = "Uchqur-v1.3.3.apk",
+                deleteSource = false
+            )
+
+            assertTrue("Local APK must stay intact for FileProvider install", apkFile.exists())
+            assertTrue("Local APK must remain non-empty", apkFile.length() > 0L)
+            apkFile.delete()
+        }
 }

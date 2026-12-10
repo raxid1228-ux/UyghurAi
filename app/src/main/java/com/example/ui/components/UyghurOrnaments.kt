@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -125,11 +126,18 @@ fun ModernCard(
     contentPadding: Dp = 18.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Always composite translucent tints over the opaque surface so Android hardware shadows
+    // never bleed through as muddy gray rectangles on MIUI/HyperOS or OneUI.
+    val resolvedContainer = if (containerColor.alpha < 1f) {
+        containerColor.compositeOver(MaterialTheme.colorScheme.surface)
+    } else {
+        containerColor
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cornerRadius),
-        color = containerColor,
-        tonalElevation = 2.dp,
+        color = resolvedContainer,
+        tonalElevation = 0.dp,
         shadowElevation = 2.dp,
         border = BorderStroke(1.dp, borderColor)
     ) {
@@ -295,7 +303,7 @@ fun UyghurStarEmblem(
             .size(size)
             .testTag("uchqur_brand_logo"),
         shape = squircle,
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 5.dp
     ) {
         Box(
@@ -623,7 +631,7 @@ fun UyghurQrCodeCard(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
         color = Color.White,
-        tonalElevation = 4.dp,
+        tonalElevation = 0.dp,
         shadowElevation = 8.dp,
         border = BorderStroke(
             width = 1.6.dp,
