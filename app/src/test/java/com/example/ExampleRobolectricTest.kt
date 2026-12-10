@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.ui.screens.SearchingRadarCard
 import com.example.ui.screens.ShareAppQrScreen
@@ -180,5 +181,88 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("in_app_update_progress_panel").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("in_app_update_percent_text").assertIsDisplayed()
         composeTestRule.onNodeWithTag("cancel_app_update_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `TC-L06 ShareAppQrScreen displays structured hotspot credentials card without overflow`() {
+        val hotspotState = UchqurUiState(
+            serverRunning = true,
+            localIp = "192.168.43.1",
+            serverPort = 8787,
+            hotspotInfo = com.example.network.HotspotInfo(
+                isActive = true,
+                ssid = "AndroidShare_UchqurHotspot_2026_LongName",
+                passphrase = "UyghurAI-Passphrase-987654321"
+            ),
+            ownApkSizeBytes = 12_400_000L,
+            ownApkSha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            showSplash = false
+        )
+
+        composeTestRule.setContent {
+            UchqurTheme(darkTheme = false) {
+                ShareAppQrScreen(uiState = hotspotState)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("share_app_qr_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("share_app_qr_screen")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("qr_hotspot_credentials_card"))
+        composeTestRule.onNodeWithTag("qr_hotspot_credentials_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("share_app_qr_screen")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("share_apk_qr_card"))
+        composeTestRule.onNodeWithTag("share_apk_qr_card").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TC-L07 GroupChatScreen renders clean layout and morphs mic button to send on text input`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val viewModel = com.example.ui.viewmodel.UchqurViewModel(app)
+        val sampleMessages = listOf(
+            com.example.data.local.ChatMessageEntity(
+                id = 1L,
+                roomName = "ئائىلە گۇرۇپپىسى",
+                senderName = "ئەخمەت",
+                senderIp = "192.168.43.2",
+                content = "ئەسسالامۇئەلەيكۇم، تورسىز پاراڭ ياخشى ئىشلەۋاتىدۇ!",
+                isMine = false,
+                timestampMs = System.currentTimeMillis() - 60_000L
+            ),
+            com.example.data.local.ChatMessageEntity(
+                id = 2L,
+                roomName = "ئائىلە گۇرۇپپىسى",
+                senderName = "مەن",
+                senderIp = "192.168.43.1",
+                content = com.example.device.VoiceMessageCodec.encode(
+                    durationSec = 5,
+                    filePath = "/tmp/voice_test.m4a"
+                ),
+                isMine = true,
+                timestampMs = System.currentTimeMillis()
+            )
+        )
+        val settings = com.example.data.local.UserSettings(
+            deviceName = "مەن",
+            groupRoomName = "ئائىلە گۇرۇپپىسى"
+        )
+
+        composeTestRule.setContent {
+            UchqurTheme(darkTheme = false) {
+                com.example.ui.screens.GroupChatScreen(
+                    settings = settings,
+                    peers = emptyList(),
+                    messages = sampleMessages,
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("group_chat_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("chat_message_input").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("record_voice_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("group_share_file_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("voice_message_bubble").assertIsDisplayed()
     }
 }

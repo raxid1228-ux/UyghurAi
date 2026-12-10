@@ -1,20 +1,17 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -55,7 +52,6 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
@@ -87,7 +83,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -157,6 +152,39 @@ fun TransferScreen(
         if (uris.isNotEmpty()) viewModel.shareUris(uris)
     }
 
+    // Direct Audio files picker (opens phone's Audio / Music / Recordings library directly, 0 extra permissions)
+    val audioPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data = result.data
+            val pickedUris = mutableListOf<Uri>()
+            val clip = data?.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i)?.uri?.let { pickedUris.add(it) }
+                }
+            } else {
+                data?.data?.let { pickedUris.add(it) }
+            }
+            if (pickedUris.isNotEmpty()) viewModel.shareUris(pickedUris)
+        }
+    }
+
+    val launchAudioPicker: () -> Unit = {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "audio/*"
+            addCategory(Intent.CATEGORY_OPENABLE)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+        }
+        runCatching {
+            audioPicker.launch(intent)
+        }.onFailure {
+            filePicker.launch(arrayOf("audio/*"))
+        }
+    }
+
     // Runtime permission for LocalOnlyHotspot (API 33+ NEARBY_WIFI_DEVICES, API 26-32 FINE_LOCATION)
     val hotspotPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -211,25 +239,6 @@ fun TransferScreen(
                 )
             }
 
-            // Live Connected Device Status Banner (clearly visible whenever paired with a peer)
-            item {
-                val connectedPeer = remember(peers, uiState.selectedPeerId) {
-                    peers.firstOrNull { it.id == uiState.selectedPeerId }
-                }
-                AnimatedVisibility(
-                    visible = connectedPeer != null,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    if (connectedPeer != null) {
-                        ConnectedPeerBanner(
-                            peer = connectedPeer,
-                            onDisconnect = { viewModel.disconnectSelectedPeer() }
-                        )
-                    }
-                }
-            }
-
             // Active Radar Searching Mode (automatically opens after tapping Send or Receive)
             item {
                 AnimatedVisibility(
@@ -247,7 +256,7 @@ fun TransferScreen(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
                             )
                         },
-                        onPickAudio = { filePicker.launch(arrayOf("audio/*")) },
+                        onPickAudio = launchAudioPicker,
                         onPickFiles = { filePicker.launch(arrayOf("*/*")) },
                         onPickApps = {
                             viewModel.refreshInstalledApps()
@@ -341,7 +350,7 @@ fun TransferScreen(
                         accent = EmeraldOffline,
                         testTag = "send_audio_button",
                         modifier = Modifier.weight(1f),
-                        onClick = { filePicker.launch(arrayOf("audio/*")) }
+                        onClick = launchAudioPicker
                     )
                     QuickActionTile(
                         title = "ھۆججەت",
@@ -1090,18 +1099,25 @@ private fun LocalPortalCard(
                         border = BorderStroke(1.dp, AtlasGold.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                text = "Wi-Fi نامى: ${uiState.hotspotInfo.ssid}",
+                                text = "قىزىق نۇقتا: ${uiState.hotspotInfo.ssid}",
                                 color = Color.White,
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (uiState.hotspotInfo.passphrase.isNotBlank()) {
                                 Text(
                                     text = "پارول: ${uiState.hotspotInfo.passphrase}",
                                     fontFamily = TechMonoFont,
                                     color = AtlasGold,
-                                    style = MaterialTheme.typography.labelMedium
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -1136,7 +1152,9 @@ private fun LocalPortalCard(
                             } else {
                                 stringResource(R.string.start_hotspot)
                             },
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     OutlinedButton(
@@ -1157,124 +1175,6 @@ private fun LocalPortalCard(
                         Text("QR")
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ConnectedPeerBanner(
-    peer: DiscoveredPeer,
-    onDisconnect: () -> Unit
-) {
-    val pulseTransition = rememberInfiniteTransition(label = "connected_dot_pulse")
-    val dotAlpha by pulseTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot_alpha"
-    )
-
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = EmeraldOffline.copy(alpha = 0.13f),
-        border = BorderStroke(1.5.dp, EmeraldOffline.copy(alpha = 0.65f)),
-        shadowElevation = 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("connected_peer_banner")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(EmeraldOffline.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "ئۇلاندى",
-                        tint = EmeraldOffline,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .alpha(dotAlpha)
-                                .clip(CircleShape)
-                                .background(EmeraldOffline)
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(99.dp),
-                            color = EmeraldOffline
-                        ) {
-                            Text(
-                                text = "ئۇلاندى ✓",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                        Text(
-                            text = peer.deviceName,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = "${peer.ipAddress}:${peer.httpPort} • ھۆججەت يوللاشقا تەييار",
-                        fontFamily = TechMonoFont,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            OutlinedButton(
-                onClick = onDisconnect,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, EmeraldOffline.copy(alpha = 0.55f)),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("disconnect_peer_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.LinkOff,
-                    contentDescription = "ئۈزۈش",
-                    tint = EmeraldOffline,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "ئۈزۈش",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = EmeraldOffline
-                )
             }
         }
     }

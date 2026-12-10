@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -43,13 +45,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +76,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
@@ -88,10 +91,8 @@ import com.example.ui.components.UyghurAtlasRibbon
 import com.example.ui.components.UyghurGeometricBackdrop
 import com.example.ui.components.UyghurStarEmblem
 import com.example.ui.theme.AtlasCrimson
-import com.example.ui.theme.AtlasGold
 import com.example.ui.theme.EmeraldOffline
 import com.example.ui.theme.TechMonoFont
-import com.example.ui.theme.UyghurDeepLapis
 import com.example.ui.theme.UyghurSkyBlue
 import com.example.ui.viewmodel.UchqurViewModel
 import kotlinx.coroutines.delay
@@ -110,13 +111,14 @@ fun GroupChatScreen(
     val context = LocalContext.current
     val recorder = remember(context) { VoiceMessageRecorder(context) }
     val player = remember { VoiceMessagePlayer() }
+    val listState = rememberLazyListState()
 
     var draft by remember { mutableStateOf("") }
     var showEditRoomDialog by remember { mutableStateOf(false) }
 
     var isRecording by remember { mutableStateOf(false) }
     var recordingSeconds by remember { mutableIntStateOf(0) }
-    var liveWaveBars by remember { mutableStateOf(List(12) { 0.16f }) }
+    var liveWaveBars by remember { mutableStateOf(List(10) { 0.16f }) }
     var playingFilePath by remember { mutableStateOf<String?>(null) }
     var voiceFeedback by remember { mutableStateOf<String?>(null) }
 
@@ -127,17 +129,24 @@ fun GroupChatScreen(
         }
     }
 
+    // Auto-scroll smoothly to the latest message whenever new text or voice arrives
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
     LaunchedEffect(isRecording) {
         if (isRecording) {
             while (isRecording) {
                 recordingSeconds = recorder.elapsedSeconds()
                 val amp = recorder.getNormalizedAmplitude()
-                liveWaveBars = (liveWaveBars.drop(1) + amp)
+                liveWaveBars = liveWaveBars.drop(1) + amp
                 delay(120)
             }
         } else {
             recordingSeconds = 0
-            liveWaveBars = List(12) { 0.16f }
+            liveWaveBars = List(10) { 0.16f }
         }
     }
 
@@ -146,9 +155,7 @@ fun GroupChatScreen(
         playingFilePath = null
         voiceFeedback = null
         recorder.startRecording()
-            .onSuccess {
-                isRecording = true
-            }
+            .onSuccess { isRecording = true }
             .onFailure {
                 isRecording = false
                 voiceFeedback = "مىكروفوننى قوزغىتىش مەغلۇپ بولدى. قايتا سىناڭ."
@@ -175,7 +182,9 @@ fun GroupChatScreen(
     }
 
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -184,13 +193,13 @@ fun GroupChatScreen(
                 .widthIn(max = 680.dp)
                 .testTag("group_chat_screen")
         ) {
-            // Modern Floating Group Header Card
+            // Clean, balanced, non-overflowing Group Chat Header
             Surface(
-                shape = RoundedCornerShape(26.dp),
-                shadowElevation = 6.dp,
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 5.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -201,92 +210,77 @@ fun GroupChatScreen(
                 ) {
                     UyghurGeometricBackdrop(modifier = Modifier.matchParentSize())
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        UyghurAtlasRibbon(height = 6.dp)
+                        UyghurAtlasRibbon(height = 5.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(Color.White.copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
+                                Icon(
+                                    imageVector = Icons.Filled.Groups,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(23.dp)
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = settings.groupRoomName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Groups,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(26.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(EmeraldOffline)
                                     )
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = settings.groupRoomName,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = Color.White
+                                        text = "تورسىز پاراڭ • ${peers.size + 1} ئەزا",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.9f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(EmeraldOffline)
-                                        )
-                                        Text(
-                                            text = "تورسىز گۇرۇپپا • ${peers.size + 1} ئەزا • ئاۋازلىق پاراڭ",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White.copy(alpha = 0.88f)
-                                        )
-                                    }
                                 }
                             }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 IconButton(
                                     onClick = { showEditRoomDialog = true },
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
+                                        .size(44.dp)
                                         .testTag("edit_group_name_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Edit,
                                         contentDescription = stringResource(R.string.group_name_label),
-                                        tint = Color.White
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                }
-                                Button(
-                                    onClick = { groupFilePicker.launch(arrayOf("*/*")) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = AtlasGold,
-                                        contentColor = UyghurDeepLapis
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("group_share_file_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.AttachFile,
-                                        contentDescription = "گۇرۇپپىغا ھۆججەت يوللاش",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("تارقىتىش", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -315,24 +309,25 @@ fun GroupChatScreen(
 
             // Messages List
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (messages.isEmpty()) {
                     item {
                         ModernCard(
-                            contentPadding = 28.dp,
+                            contentPadding = 24.dp,
                             modifier = Modifier.padding(top = 18.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                UyghurStarEmblem(size = 66.dp)
+                                UyghurStarEmblem(size = 60.dp)
                                 Text(
                                     text = stringResource(R.string.empty_chat),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -340,7 +335,7 @@ fun GroupChatScreen(
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "تۆۋەندىكى مىكروفون كۇنۇپكىسى بىلەن تورسىز ئاۋازلىق پاراڭلىشالايسىز",
+                                    text = "تۆۋەندىن يېزىپ ياكى مىكروفوننى بېسىپ تورسىز پاراڭلىشالايسىز",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     textAlign = TextAlign.Center
@@ -368,7 +363,7 @@ fun GroupChatScreen(
                 }
             }
 
-            // Modern Floating Pill Composer (Switches seamlessly to Live Voice Recording Bar)
+            // Clean, Modern Messenger Composer (Attach + Spacious Input + Smart Mic/Send Morph Button)
             Surface(
                 shape = RoundedCornerShape(26.dp),
                 tonalElevation = 4.dp,
@@ -376,11 +371,15 @@ fun GroupChatScreen(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
                     width = if (isRecording) 1.5.dp else 1.dp,
-                    color = if (isRecording) AtlasCrimson.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                    color = if (isRecording) {
+                        AtlasCrimson.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                    }
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 if (isRecording) {
                     LiveVoiceRecordingBar(
@@ -407,16 +406,39 @@ fun GroupChatScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        IconButton(
+                            onClick = { groupFilePicker.launch(arrayOf("*/*")) },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("group_share_file_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AttachFile,
+                                contentDescription = "گۇرۇپپىغا ھۆججەت يوللاش",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            placeholder = { Text(stringResource(R.string.chat_input_hint)) },
+                            placeholder = {
+                                Text(
+                                    text = "پاراڭ يېزىڭ…",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             singleLine = true,
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                focusedBorderColor = MaterialTheme.colorScheme.primary
+                            ),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(
                                 onSend = {
@@ -431,50 +453,49 @@ fun GroupChatScreen(
                                 .testTag("chat_message_input")
                         )
 
-                        // Voice Message Record Button (Offline LAN Voice Chat)
-                        FilledIconButton(
-                            onClick = {
-                                val hasMic = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.RECORD_AUDIO
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (hasMic) {
-                                    startVoiceRecording()
-                                } else {
-                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                }
-                            },
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = EmeraldOffline,
-                                contentColor = Color.White
-                            ),
-                            modifier = Modifier
-                                .size(50.dp)
-                                .testTag("record_voice_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Mic,
-                                contentDescription = "ئاۋازلىق ئۇچۇر ئېلىش"
-                            )
-                        }
-
-                        FilledIconButton(
-                            onClick = {
-                                if (draft.isNotBlank()) {
+                        if (draft.isBlank()) {
+                            FilledIconButton(
+                                onClick = {
+                                    val hasMic = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasMic) {
+                                        startVoiceRecording()
+                                    } else {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                },
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = EmeraldOffline,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("record_voice_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Mic,
+                                    contentDescription = "ئاۋازلىق ئۇچۇر ئېلىش"
+                                )
+                            }
+                        } else {
+                            FilledIconButton(
+                                onClick = {
                                     viewModel.sendChatMessage(draft)
                                     draft = ""
-                                }
-                            },
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .size(50.dp)
-                                .testTag("send_chat_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = stringResource(R.string.send_message)
-                            )
+                                },
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("send_chat_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = stringResource(R.string.send_message)
+                                )
+                            }
                         }
                     }
                 }
@@ -539,10 +560,10 @@ private fun LiveVoiceRecordingBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
             .testTag("voice_recording_bar"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FilledIconButton(
             onClick = onCancel,
@@ -552,7 +573,7 @@ private fun LiveVoiceRecordingBar(
                 contentColor = AtlasCrimson
             ),
             modifier = Modifier
-                .size(48.dp)
+                .size(46.dp)
                 .testTag("cancel_voice_button")
         ) {
             Icon(
@@ -579,14 +600,13 @@ private fun LiveVoiceRecordingBar(
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = AtlasCrimson
             )
-            // Live amplitude waveform visualizer
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 amplitudes.forEach { amp ->
-                    val barHeight = (8f + amp * 20f).dp
+                    val barHeight = (8f + amp * 18f).dp
                     Box(
                         modifier = Modifier
                             .width(4.dp)
@@ -606,7 +626,7 @@ private fun LiveVoiceRecordingBar(
                 contentColor = Color.White
             ),
             modifier = Modifier
-                .size(50.dp)
+                .size(48.dp)
                 .testTag("send_voice_button")
         ) {
             Icon(
@@ -642,7 +662,7 @@ private fun ChatBubbleItem(
             border = if (msg.isMine) {
                 null
             } else {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
             },
             shape = RoundedCornerShape(
                 topStart = 20.dp,
@@ -650,21 +670,23 @@ private fun ChatBubbleItem(
                 bottomStart = if (msg.isMine) 6.dp else 20.dp,
                 bottomEnd = if (msg.isMine) 20.dp else 6.dp
             ),
-            modifier = Modifier.widthIn(max = 320.dp)
+            modifier = Modifier.widthIn(min = 120.dp, max = 300.dp)
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(
-                    text = "${msg.senderName} • $timeStr",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (msg.isMine) {
-                        Color.White.copy(alpha = 0.85f)
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    }
-                )
+                if (!msg.isMine) {
+                    Text(
+                        text = msg.senderName,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
                 if (voicePayload != null) {
                     VoiceBubbleContent(
                         durationSec = voicePayload.durationSec,
@@ -679,6 +701,18 @@ private fun ChatBubbleItem(
                         color = if (msg.isMine) Color.White else MaterialTheme.colorScheme.onSurface
                     )
                 }
+
+                Text(
+                    text = timeStr,
+                    fontFamily = TechMonoFont,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (msg.isMine) {
+                        Color.White.copy(alpha = 0.78f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.align(Alignment.End)
+                )
             }
         }
     }
@@ -691,14 +725,14 @@ private fun VoiceBubbleContent(
     isPlaying: Boolean,
     onTogglePlay: () -> Unit
 ) {
-    val staticHeights = remember { listOf(10, 18, 13, 24, 16, 22, 12, 20, 15, 24, 14, 10) }
+    val staticHeights = remember { listOf(10, 18, 12, 22, 15, 20, 12, 18, 14, 10) }
     val barColor = if (isMine) Color.White else MaterialTheme.colorScheme.primary
     val btnBg = if (isMine) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.primaryContainer
     val btnTint = if (isMine) Color.White else MaterialTheme.colorScheme.primary
 
     Row(
         modifier = Modifier
-            .widthIn(min = 190.dp)
+            .widthIn(min = 176.dp)
             .testTag("voice_message_bubble"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -711,12 +745,13 @@ private fun VoiceBubbleContent(
                 contentColor = btnTint
             ),
             modifier = Modifier
-                .size(44.dp)
+                .size(40.dp)
                 .testTag("voice_play_button")
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                contentDescription = if (isPlaying) "توختىتىش" else "ئاۋازنى قويۇش"
+                contentDescription = if (isPlaying) "توختىتىش" else "ئاۋازنى قويۇش",
+                modifier = Modifier.size(22.dp)
             )
         }
 
@@ -726,7 +761,7 @@ private fun VoiceBubbleContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 staticHeights.forEachIndexed { idx, h ->
-                    val alpha = if (isPlaying && idx % 2 == 0) 1f else if (isPlaying) 0.72f else 0.78f
+                    val alpha = if (isPlaying && idx % 2 == 0) 1f else if (isPlaying) 0.7f else 0.78f
                     Box(
                         modifier = Modifier
                             .width(3.5.dp)
@@ -736,22 +771,17 @@ private fun VoiceBubbleContent(
                     )
                 }
             }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (isPlaying) "قويۇلۇۋاتىدۇ…" else "ئاۋازلىق ئۇچۇر",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isMine) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = VoiceMessageCodec.formatDuration(durationSec),
-                    fontFamily = TechMonoFont,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (isMine) Color.White else MaterialTheme.colorScheme.primary
-                )
-            }
+            Text(
+                text = if (isPlaying) {
+                    "قويۇلۇۋاتىدۇ • ${VoiceMessageCodec.formatDuration(durationSec)}"
+                } else {
+                    "ئاۋازلىق ئۇچۇر • ${VoiceMessageCodec.formatDuration(durationSec)}"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isMine) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

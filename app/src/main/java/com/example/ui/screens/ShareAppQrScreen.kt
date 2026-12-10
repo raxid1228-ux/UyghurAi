@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SettingsEthernet
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.device.ChecksumUtil
@@ -129,6 +130,11 @@ fun ShareAppQrScreen(
         }
     }
 
+    val copyToClipboard: (String, String) -> Unit = { label, text ->
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+
     val hasReachableLanIp = uiState.localIp != "127.0.0.1" && uiState.localIp.isNotBlank()
 
     val qrPayload = if (showWifiQr && uiState.hotspotInfo.isActive) {
@@ -141,9 +147,9 @@ fun ShareAppQrScreen(
     }
 
     val qrCaption = if (showWifiQr && uiState.hotspotInfo.isActive) {
-        "1-قەدەم: Wi-Fi قىزىق نۇقتىسىغا ئۇلىنىش QR كودى"
+        "1-قەدەم: قىزىق نۇقتىغا ئۇلىنىش QR"
     } else {
-        "«ئۇچقۇر» نى 0 ئېقىم بىلەن چۈشۈرۈش بېتى"
+        "«ئۇچقۇر» نى 0 ئېقىم بىلەن چۈشۈرۈش"
     }
 
     Box(
@@ -166,7 +172,7 @@ fun ShareAppQrScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        UyghurStarEmblem(size = 50.dp)
+                        UyghurStarEmblem(size = 48.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             SectionHeading(title = stringResource(R.string.share_app_title))
                             Spacer(modifier = Modifier.height(4.dp))
@@ -180,7 +186,7 @@ fun ShareAppQrScreen(
                 }
             }
 
-            // Network readiness + One-Tap Hotspot & Refresh controls directly on QR screen
+            // Network readiness + Clean spacious Hotspot & Password Card (zero text overflow)
             item {
                 ModernCard(
                     contentPadding = 14.dp,
@@ -206,33 +212,39 @@ fun ShareAppQrScreen(
                             tint = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson,
                             modifier = Modifier.size(22.dp)
                         )
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
                                 text = if (hasReachableLanIp) {
-                                    "تور تەييار (${uiState.localIp}:${uiState.serverPort})"
+                                    "تور تەييار"
                                 } else {
                                     "Wi-Fi ياكى قىزىق نۇقتا ئېچىلمىغان"
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson
+                                color = if (hasReachableLanIp) EmeraldOffline else AtlasCrimson,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (uiState.hotspotInfo.isActive) {
-                                    "قىزىق نۇقتا: ${uiState.hotspotInfo.ssid} • پارول: ${uiState.hotspotInfo.passphrase}"
-                                } else if (hasReachableLanIp) {
-                                    "دوستىڭىز ئوخشاش Wi-Fi ياكى قىزىق نۇقتىغا ئۇلىنىپ سىكانىرلىسۇن"
+                                text = if (hasReachableLanIp) {
+                                    "${uiState.localIp}:${uiState.serverPort}"
                                 } else {
-                                    "تۆۋەندىن قىزىق نۇقتا ئېچىڭ ياكى Wi-Fi غا ئۇلىنىپ يېڭىلاڭ"
+                                    "تۆۋەندىن قىزىق نۇقتا قۇرۇڭ ياكى Wi-Fi غا ئۇلىنىڭ"
                                 },
+                                fontFamily = if (hasReachableLanIp) TechMonoFont else null,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         IconButton(
                             onClick = { onRefreshNetwork(false) },
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
+                                .size(44.dp)
                                 .testTag("qr_refresh_ip_button")
                         ) {
                             Icon(
@@ -243,6 +255,38 @@ fun ShareAppQrScreen(
                         }
                     }
 
+                    // Dedicated full-width Hotspot SSID & Password box so long strings never clip or overflow
+                    if (uiState.hotspotInfo.isActive) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, EmeraldOffline.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("qr_hotspot_credentials_card")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                HotspotCredentialRow(
+                                    label = "قىزىق نۇقتا",
+                                    value = uiState.hotspotInfo.ssid,
+                                    onCopy = { copyToClipboard("Hotspot SSID", uiState.hotspotInfo.ssid) }
+                                )
+                                if (uiState.hotspotInfo.passphrase.isNotBlank()) {
+                                    HotspotCredentialRow(
+                                        label = "پارول",
+                                        value = uiState.hotspotInfo.passphrase,
+                                        onCopy = { copyToClipboard("Hotspot Password", uiState.hotspotInfo.passphrase) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -250,6 +294,7 @@ fun ShareAppQrScreen(
                         Button(
                             onClick = requestHotspotToggle,
                             shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (uiState.hotspotInfo.isActive) AtlasCrimson else AtlasGold,
                                 contentColor = if (uiState.hotspotInfo.isActive) Color.White else UyghurDeepLapis
@@ -263,19 +308,22 @@ fun ShareAppQrScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (uiState.hotspotInfo.isActive) "قىزىق نۇقتىنى تاقاش" else "قىزىق نۇقتا قۇرۇش",
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         OutlinedButton(
                             onClick = openSystemHotspotSettings,
                             shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("qr_system_hotspot_button")
                         ) {
-                            Icon(Icons.Filled.SettingsEthernet, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("تەڭشەك")
+                            Text("تەڭشەك", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -290,7 +338,7 @@ fun ShareAppQrScreen(
                             shape = SegmentedButtonDefaults.itemShape(0, 2),
                             modifier = Modifier.testTag("qr_mode_apk_tab")
                         ) {
-                            Text("APK چۈشۈرۈش QR")
+                            Text("APK QR", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         SegmentedButton(
                             selected = showWifiQr,
@@ -298,7 +346,7 @@ fun ShareAppQrScreen(
                             shape = SegmentedButtonDefaults.itemShape(1, 2),
                             modifier = Modifier.testTag("qr_mode_wifi_tab")
                         ) {
-                            Text("Wi-Fi قىزىق نۇقتا QR")
+                            Text("Wi-Fi QR", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -308,7 +356,7 @@ fun ShareAppQrScreen(
                 UyghurQrCodeCard(
                     payload = qrPayload,
                     caption = qrCaption,
-                    qrSize = 236.dp,
+                    qrSize = 232.dp,
                     modifier = Modifier.testTag("share_apk_qr_card")
                 )
             }
@@ -318,6 +366,7 @@ fun ShareAppQrScreen(
                 FilledTonalButton(
                     onClick = onShareApkViaSystem,
                     shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -325,7 +374,12 @@ fun ShareAppQrScreen(
                 ) {
                     Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Bluetooth / يېقىن ھەمبەھىر ئارقىلىق بىۋاسىتە يوللاش", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Bluetooth / يېقىن ھەمبەھىر بىلەن يوللاش",
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -341,24 +395,26 @@ fun ShareAppQrScreen(
                             Text(
                                 text = "يەرلىك چۈشۈرۈش ئادرېسى (تور كۆرگۈچتە ئېچىڭ)",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = uiState.apkInstallUrl,
                                 fontFamily = TechMonoFont,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                         ) {
                             IconButton(
-                                onClick = {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    cm?.setPrimaryClip(ClipData.newPlainText("Uchqur APK URL", uiState.apkInstallUrl))
-                                },
+                                onClick = { copyToClipboard("Uchqur APK URL", uiState.apkInstallUrl) },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("copy_apk_url_button")
@@ -395,7 +451,9 @@ fun ShareAppQrScreen(
                                 Text(
                                     text = "${stringResource(R.string.apk_sha256_label)} • ${ChecksumUtil.formatBytes(uiState.ownApkSizeBytes)}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Text(
@@ -433,6 +491,53 @@ fun ShareAppQrScreen(
             }
 
             item { UyghurAiFooter() }
+        }
+    }
+}
+
+@Composable
+private fun HotspotCredentialRow(
+    label: String,
+    value: String,
+    onCopy: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = value,
+                fontFamily = TechMonoFont,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
+        IconButton(
+            onClick = onCopy,
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.ContentCopy,
+                contentDescription = "$label كۆچۈرۈش",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

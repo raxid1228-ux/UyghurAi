@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.ModernCard
@@ -134,7 +135,7 @@ fun PhoneCloneScreen(
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                         modifier = Modifier.testTag("clone_old_phone_tab")
                     ) {
-                        Text(stringResource(R.string.clone_old_phone))
+                        Text("كونا تېلېفون", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     SegmentedButton(
                         selected = !isOldPhoneMode,
@@ -142,7 +143,7 @@ fun PhoneCloneScreen(
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         modifier = Modifier.testTag("clone_new_phone_tab")
                     ) {
-                        Text(stringResource(R.string.clone_new_phone))
+                        Text("يېڭى تېلېفون", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
